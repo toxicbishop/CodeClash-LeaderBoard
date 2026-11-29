@@ -36,7 +36,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
   if (data.status === 'NOT_FOUND_FOR_SLUG') {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 flex flex-col justify-between">
-        <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 h-16 flex items-center px-4 sm:px-8">
+        <header className="atlas-public-header border-b h-16 flex items-center px-4 sm:px-8">
           <Link href="/" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400">
             Code Clash
           </Link>
@@ -64,7 +64,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
   if (data.status === 'NO_ACTIVE_COMPETITION' || !data.competition) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 flex flex-col justify-between">
-        <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 h-16 flex items-center px-4 sm:px-8">
+        <header className="atlas-public-header border-b h-16 flex items-center px-4 sm:px-8">
           <Link href="/" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400">
             Code Clash
           </Link>
@@ -98,7 +98,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       {/* Clean Header */}
-      <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 sticky top-0 z-30">
+      <header className="atlas-public-header sticky top-0 z-30 border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center gap-3">
@@ -132,7 +132,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {/* Contest Header */}
-        <div className="border-b border-zinc-200 dark:border-zinc-800 pb-6 mb-8">
+        <div className="atlas-leaderboard-hero border-b pb-6 mb-8">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="space-y-2">
               <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-balance text-zinc-900 dark:text-zinc-50">

@@ -45,53 +45,50 @@ export default async function AdminDashboardPage() {
       return { ...s, latest };
     })
     .filter((s) => s.latest?.status === 'PENDING_APPROVAL');
+  const publishedCompetition = recentCompetitions?.find((competition) => competition.status === 'PUBLISHED') ?? null;
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950">
       <AdminNav currentPath="/admin" adminName={profile.name} />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b border-zinc-200 dark:border-zinc-800 gap-4">
+      <main className="atlas-dashboard flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="atlas-page-head flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b border-zinc-200 dark:border-zinc-800 gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Competition Overview</h1>
+            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Competition Overview</h1>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-              Centralized leaderboard management.
+              Configure events, review results, and publish official standings.
             </p>
           </div>
           <div className="flex space-x-3">
             <Link href="/admin/users"
               className="px-3.5 py-2 text-xs font-medium rounded-lg text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
-              + Provision User
+              Provision user
             </Link>
             <Link href="/admin/competitions"
               className="px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
-              + Create Competition
+              Create competition
             </Link>
           </div>
         </div>
 
         {/* Metrics */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div className="atlas-metrics mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6" aria-label="Platform totals">
           {[
             { label: 'Total Competitions', value: competitionsCount ?? 0, href: '/admin/competitions' },
             { label: 'Contest Sets Configured', value: setsCount ?? 0, href: null },
             { label: 'User Accounts', value: usersCount ?? 0, href: '/admin/users' },
           ].map(({ label, value, href }) => (
-            <div key={label} className="p-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{label}</span>
-              <p className="text-3xl font-bold text-zinc-900 dark:text-zinc-50 mt-2">{value}</p>
-              {href && (
-                <Link href={href} className="mt-4 inline-block text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
-                  View all →
-                </Link>
-              )}
+            <div key={label} className="border-y border-zinc-200 dark:border-zinc-800">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{label}</span>
+              <p className="mt-2 text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
+              {href && <Link href={href} className="mt-2 inline-block text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">View {label.toLowerCase()}</Link>}
             </div>
           ))}
         </div>
 
         {/* One-Time Lab Auto-Sync Approval Requests */}
         {pendingApprovals.length > 0 && (
-          <div className="mt-8 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 shadow-sm space-y-4">
+          <div className="atlas-approvals mt-8 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-bold text-amber-800 dark:text-amber-300">
@@ -109,7 +106,7 @@ export default async function AdminDashboardPage() {
                 return (
                   <div
                     key={req.set_id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4"
+                    className="flex flex-col justify-between gap-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4"
                   >
                     <div className="space-y-1 text-xs">
                       <div className="flex flex-wrap items-center gap-2">
@@ -146,11 +143,44 @@ export default async function AdminDashboardPage() {
           </div>
         )}
 
+        {pendingApprovals.length === 0 && (
+          <aside className="atlas-public-index mt-8 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="public-index-title">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                  <path d="M8 7h8M8 11h6" />
+                </svg>
+              </span>
+              <div>
+                <h2 id="public-index-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Public standings</h2>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">The published view for contestants and visitors.</p>
+              </div>
+            </div>
+
+            {publishedCompetition ? (
+              <div className="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Latest published competition</span>
+                <p className="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-50">{publishedCompetition.competition_name}</p>
+                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Top {publishedCompetition.top_k} qualifiers · {new Date(publishedCompetition.contest_date).toLocaleDateString()}</p>
+                <Link href={`/leaderboard?comp=${publishedCompetition.slug}`} className="mt-4 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Open published leaderboard <span aria-hidden="true" className="ml-1">→</span></Link>
+              </div>
+            ) : (
+              <div className="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+                <p className="text-sm font-medium text-zinc-800 dark:text-zinc-100">No published competition yet</p>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">Once a competition is published, its official standings will be available here.</p>
+                <Link href="/admin/competitions" className="mt-4 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Review competitions <span aria-hidden="true" className="ml-1">→</span></Link>
+              </div>
+            )}
+          </aside>
+        )}
+
         {/* Assign Lab Admin Name */}
-        <AssignLabAdminCard labAdmins={labAdmins ?? []} />
+        <div className="atlas-lab-assignment"><AssignLabAdminCard labAdmins={labAdmins ?? []} /></div>
 
         {/* Recent Competitions */}
-        <div className="mt-10">
+        <div className="atlas-competitions-index mt-10">
           <div className="flex justify-between items-center pb-4 border-b border-zinc-200 dark:border-zinc-800">
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">Recent Competitions</h2>
             <Link href="/admin/competitions" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">View all</Link>

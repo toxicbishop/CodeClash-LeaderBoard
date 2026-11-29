@@ -1,26 +1,60 @@
 @import "tailwindcss";
 
+@theme {
+  --color-zinc-50: var(--atlas-paper);
+  --color-zinc-100: var(--atlas-blue-wash);
+  --color-zinc-200: var(--atlas-line);
+  --color-zinc-300: var(--atlas-blue);
+  --color-zinc-400: var(--atlas-muted);
+  --color-zinc-500: var(--atlas-muted-strong);
+  --color-zinc-600: var(--atlas-ink-soft);
+  --color-zinc-700: var(--atlas-ink-mid);
+  --color-zinc-800: var(--atlas-ink-deep);
+  --color-zinc-900: var(--atlas-navy);
+  --color-zinc-950: var(--atlas-night);
+  --color-indigo-50: #fff5f1;
+  --color-indigo-100: #ffebe6;
+  --color-indigo-400: #f17d62;
+  --color-indigo-500: #ed6345;
+  --color-indigo-600: #e44d2e;
+  --color-indigo-700: #bf381f;
+}
+
 :root {
-  --background: #fafafa;
-  --foreground: #09090b;
+  color-scheme: light;
+  --atlas-paper: #f7f8f6;
+  --atlas-blue-wash: #eaf0f5;
+  --atlas-line: #d3dde5;
+  --atlas-blue: #b8d2e8;
+  --atlas-muted: #8296a7;
+  --atlas-muted-strong: #5b7287;
+  --atlas-ink-soft: #4b6278;
+  --atlas-ink-mid: #304a62;
+  --atlas-ink-deep: #203a54;
+  --atlas-navy: #142d4e;
+  --atlas-night: #0c1b2d;
+  --atlas-vermilion: #e44d2e;
+  --background: var(--atlas-paper);
+  --foreground: var(--atlas-navy);
   --surface: #ffffff;
-  --border: #e4e4e7;
+  --border: var(--atlas-line);
   --ease-taste: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-mono), Consolas, "Courier New", monospace;
+  --font-sans: var(--font-atlas), Arial, sans-serif;
+  --font-mono: var(--font-data), Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #09090b;
-    --foreground: #f4f4f5;
-    --surface: #121215;
-    --border: #27272a;
+    color-scheme: dark;
+    --background: var(--atlas-night);
+    --foreground: var(--atlas-paper);
+    --surface: var(--atlas-navy);
+    --border: #36516b;
   }
 }
 
@@ -36,6 +70,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html {
+  scroll-behavior: smooth;
+  scrollbar-color: var(--atlas-blue) var(--background);
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--atlas-vermilion) 28%, transparent);
+  color: inherit;
+}
+
 button, a, input, select {
   transition-property: color, background-color, border-color, opacity, box-shadow;
   transition-duration: 150ms;
@@ -43,13 +87,126 @@ button, a, input, select {
 }
 
 ::selection {
-  background-color: rgba(79, 70, 229, 0.22);
   color: inherit;
 }
 
 :focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid var(--atlas-vermilion);
   outline-offset: 2px;
+}
+
+button, input, select, textarea {
+  accent-color: var(--atlas-vermilion);
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+.atlas-admin-header {
+  color: #f7f8f6;
+  background: var(--atlas-navy);
+  border-color: #304a62;
+}
+
+.atlas-admin-header a { color: inherit; }
+.atlas-admin-header a[aria-current="page"] {
+  color: #fff;
+  background: #304a62;
+}
+.atlas-admin-header a:not([aria-current="page"]):hover { background: #203a54; }
+.atlas-admin-header .text-zinc-400,
+.atlas-admin-header .text-zinc-500 { color: #b8d2e8; }
+
+.atlas-dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-content: start;
+  column-gap: 2rem;
+  row-gap: 2rem;
+}
+.atlas-dashboard > .atlas-page-head,
+.atlas-dashboard > .atlas-metrics { grid-column: 1 / -1; }
+.atlas-dashboard > .atlas-approvals { grid-column: 9 / -1; align-self: start; }
+.atlas-dashboard > .atlas-public-index { grid-column: 9 / -1; grid-row: 3; align-self: start; }
+.atlas-dashboard > .atlas-lab-assignment { grid-column: 1 / -1; grid-row: 5; }
+.atlas-dashboard > .atlas-competitions-index { grid-column: 1 / 9; grid-row: 3 / span 2; min-width: 0; }
+.atlas-dashboard .atlas-page-head { margin: 0; padding: 0 0 1.5rem; border-color: var(--atlas-line); }
+.atlas-dashboard .atlas-metrics { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-block: 1px solid var(--atlas-line); }
+.atlas-dashboard .atlas-metrics > div { padding: 1rem 1.5rem 1rem 0; border-right: 1px solid var(--atlas-line); border-radius: 0; border-block: 0; border-left: 0; background: transparent; box-shadow: none; }
+.atlas-dashboard .atlas-metrics > div + div { padding-left: 1.5rem; }
+.atlas-dashboard .atlas-metrics > div:last-child { border-right: 0; }
+.atlas-dashboard .atlas-metrics > div > p { font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.atlas-dashboard .atlas-approvals { margin: 0; padding: 1.25rem; border-radius: 14px; box-shadow: none; }
+.atlas-dashboard .atlas-approvals > div > div > div { box-shadow: none; }
+.atlas-dashboard .atlas-lab-assignment { min-width: 0; }
+.atlas-dashboard .atlas-competitions-index { margin: 0; }
+.atlas-dashboard .atlas-competitions-index > div:first-child { padding-bottom: 1rem; }
+.atlas-dashboard .atlas-competitions-index > div:last-child { box-shadow: none; }
+.atlas-dashboard table { border-collapse: separate; border-spacing: 0; }
+.atlas-dashboard th { white-space: nowrap; }
+.atlas-dashboard tbody tr:hover,
+.atlas-dashboard tbody tr:hover > td { background: color-mix(in srgb, var(--atlas-blue) 18%, transparent); }
+.atlas-dashboard td, main td { font-variant-numeric: tabular-nums; }
+.atlas-dashboard a:not([class*="bg-"]):hover,
+main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
+
+.atlas-public-header {
+  color: #f7f8f6;
+  background: var(--atlas-navy);
+  border-color: #304a62;
+}
+.atlas-public-header a { color: inherit; }
+.atlas-public-header .text-zinc-300,
+.atlas-public-header .text-zinc-400,
+.atlas-public-header .text-zinc-500 { color: #b8d2e8; }
+.atlas-leaderboard-hero { border-color: var(--atlas-line); }
+.atlas-leaderboard-hero h1 { max-width: 18ch; }
+.atlas-leaderboard-hero [data-qualifier] { border-color: #e44d2e; }
+
+.atlas-login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+  min-height: calc(100vh - 6rem);
+}
+.atlas-login-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(2rem, 6vw, 6rem);
+  color: #f7f8f6;
+  background: var(--atlas-navy);
+}
+.atlas-login-story h1 { max-width: 15ch; font-size: clamp(2.75rem, 5.5vw, 5.5rem); line-height: 0.98; letter-spacing: -0.04em; }
+.atlas-login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; color: var(--atlas-navy); background: var(--atlas-paper); color-scheme: light; }
+.atlas-login-panel .login-form { color-scheme: light; }
+
+@media (prefers-color-scheme: dark) {
+  .atlas-login-panel [class~="dark:text-zinc-50"],
+  .atlas-login-panel [class~="dark:text-zinc-100"] { color: var(--atlas-navy); }
+  .atlas-login-panel [class~="dark:text-zinc-400"] { color: var(--atlas-muted-strong); }
+  .atlas-login-panel [class~="dark:bg-zinc-900"] { background-color: #fff; }
+  .atlas-login-panel [class~="dark:border-zinc-800"] { border-color: var(--atlas-line); }
+  .atlas-login-panel [class~="dark:text-red-400"] { color: #b42318; }
+}
+
+@media (max-width: 960px) {
+  .atlas-dashboard > .atlas-lab-assignment { grid-row: auto; }
+  .atlas-dashboard > .atlas-approvals { grid-column: 1 / -1; }
+  .atlas-dashboard > .atlas-public-index { grid-column: 1 / -1; grid-row: auto; }
+  .atlas-dashboard > .atlas-competitions-index { grid-column: 1 / -1; grid-row: auto; }
+}
+
+@media (max-width: 700px) {
+  .atlas-dashboard { row-gap: 1.5rem; }
+  .atlas-dashboard .atlas-metrics { grid-template-columns: 1fr; }
+  .atlas-dashboard .atlas-metrics > div,
+  .atlas-dashboard .atlas-metrics > div + div { padding: 1rem 0; border-right: 0; border-bottom: 1px solid var(--atlas-line); }
+  .atlas-dashboard .atlas-metrics > div:last-child { border-bottom: 0; }
+  .atlas-login-layout { grid-template-columns: 1fr; }
+  .atlas-login-story { min-height: 17rem; padding: 2rem 1.5rem; }
+  .atlas-login-story h1 { font-size: clamp(2.5rem, 12vw, 4.25rem); }
+  .atlas-login-panel { padding: 2.5rem 1rem; }
 }
 
 .login-form {
