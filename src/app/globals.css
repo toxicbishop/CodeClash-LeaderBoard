@@ -15,9 +15,9 @@
   --color-indigo-50: #fff5f1;
   --color-indigo-100: #ffebe6;
   --color-indigo-400: #f17d62;
-  --color-indigo-500: #ed6345;
-  --color-indigo-600: #e44d2e;
-  --color-indigo-700: #bf381f;
+  --color-indigo-500: #b6351e;
+  --color-indigo-600: #c63d22;
+  --color-indigo-700: #a8321c;
 }
 
 :root {
@@ -26,7 +26,7 @@
   --atlas-blue-wash: #eaf0f5;
   --atlas-line: #d3dde5;
   --atlas-blue: #b8d2e8;
-  --atlas-muted: #8296a7;
+  --atlas-muted: #617485;
   --atlas-muted-strong: #5b7287;
   --atlas-ink-soft: #4b6278;
   --atlas-ink-mid: #304a62;
@@ -56,6 +56,9 @@
     --surface: var(--atlas-navy);
     --border: #36516b;
   }
+
+  :is(.text-zinc-400, [class~="dark:text-zinc-400"]) { color: var(--atlas-blue); }
+  :is(.text-zinc-500, [class~="dark:text-zinc-500"]) { color: #b8d2e8; }
 }
 
 * {
@@ -184,7 +187,7 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 @media (prefers-color-scheme: dark) {
   .atlas-login-panel [class~="dark:text-zinc-50"],
   .atlas-login-panel [class~="dark:text-zinc-100"] { color: var(--atlas-navy); }
-  .atlas-login-panel [class~="dark:text-zinc-400"] { color: var(--atlas-muted-strong); }
+  .atlas-login-panel :is(.text-zinc-400, .text-zinc-500, [class~="dark:text-zinc-400"], [class~="dark:text-zinc-500"]) { color: var(--atlas-muted-strong); }
   .atlas-login-panel [class~="dark:bg-zinc-900"] { background-color: #fff; }
   .atlas-login-panel [class~="dark:border-zinc-800"] { border-color: var(--atlas-line); }
   .atlas-login-panel [class~="dark:text-red-400"] { color: #b42318; }

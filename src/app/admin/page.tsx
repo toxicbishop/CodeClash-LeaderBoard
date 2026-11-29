@@ -17,6 +17,7 @@ export default async function AdminDashboardPage() {
     { count: setsCount },
     { count: usersCount },
     { data: recentCompetitions },
+    { data: publishedCompetitions },
     { data: labAdmins },
     { data: pendingSetsRaw },
   ] = await Promise.all([
@@ -28,6 +29,11 @@ export default async function AdminDashboardPage() {
       .select('competition_id, competition_name, slug, contest_date, status, top_k, contest_sets(set_id)')
       .order('created_at', { ascending: false })
       .limit(5),
+    supabase.from('competitions')
+      .select('competition_id, competition_name, slug, contest_date, status, top_k')
+      .eq('status', 'PUBLISHED')
+      .order('contest_date', { ascending: false })
+      .limit(1),
     supabase.from('users')
       .select('user_id, name, email, account_status')
       .eq('role', 'MASTER_LAB_ADMIN')
@@ -45,7 +51,7 @@ export default async function AdminDashboardPage() {
       return { ...s, latest };
     })
     .filter((s) => s.latest?.status === 'PENDING_APPROVAL');
-  const publishedCompetition = recentCompetitions?.find((competition) => competition.status === 'PUBLISHED') ?? null;
+  const publishedCompetition = publishedCompetitions?.[0] ?? null;
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950">
@@ -161,7 +167,7 @@ export default async function AdminDashboardPage() {
 
             {publishedCompetition ? (
               <div className="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Latest published competition</span>
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Most recent published contest</span>
                 <p className="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-50">{publishedCompetition.competition_name}</p>
                 <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Top {publishedCompetition.top_k} qualifiers · {new Date(publishedCompetition.contest_date).toLocaleDateString()}</p>
                 <Link href={`/leaderboard?comp=${publishedCompetition.slug}`} className="mt-4 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Open published leaderboard <span aria-hidden="true" className="ml-1">→</span></Link>
