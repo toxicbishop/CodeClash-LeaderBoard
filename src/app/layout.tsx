@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import MobileDeviceBlocker from "@/components/MobileDeviceBlocker";
 
-const sansFont = IBM_Plex_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-sans",
+const sansFont = localFont({
+  src: "../../public/fonts/archivo-latin.woff2",
+  weight: "100 900",
+  variable: "--font-atlas",
   display: "swap",
 });
 
-const monoFont = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-mono",
+const monoFont = localFont({
+  src: [
+    { path: "../../public/fonts/ibm-plex-mono-400-latin.woff2", weight: "400" },
+    { path: "../../public/fonts/ibm-plex-mono-500-latin.woff2", weight: "500" },
+    { path: "../../public/fonts/ibm-plex-mono-600-latin.woff2", weight: "600" },
+  ],
+  variable: "--font-data",
   display: "swap",
 });
 

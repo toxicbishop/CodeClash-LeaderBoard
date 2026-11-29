@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { logout } from '@/app/login/actions';
 
 interface AdminNavProps {
@@ -7,70 +8,46 @@ interface AdminNavProps {
 }
 
 export function AdminNav({ currentPath, adminName }: AdminNavProps) {
+  const links = [
+    { href: '/admin', label: 'Overview', active: currentPath === '/admin' },
+    { href: '/admin/competitions', label: 'Competitions', active: currentPath?.startsWith('/admin/competitions') ?? false },
+    { href: '/admin/users', label: 'Lab admins', active: currentPath === '/admin/users' },
+  ];
+
   return (
-    <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 sticky top-0 z-30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          <div className="flex items-center gap-8">
-            <Link href="/admin" className="flex items-center gap-2">
-              <span className="font-semibold text-sm text-zinc-900 dark:text-zinc-50">
-                Code Clash
-              </span>
-              <span className="text-zinc-300 dark:text-zinc-700">/</span>
-              <span className="text-sm text-zinc-600 dark:text-zinc-400">
-                Admin Console
-              </span>
+    <header className="atlas-admin-header sticky top-0 z-30 border-b">
+      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-3 sm:px-6 lg:px-8 sm:flex-row sm:items-center sm:justify-between">
+        <Link href="/admin" className="flex w-fit items-center gap-3 rounded-md focus-visible:outline-offset-4">
+          <Image src="/logo.png" alt="" width={1536} height={550} preload className="h-9 w-[100px] object-contain object-left" />
+          <span>
+            <span className="block text-sm font-bold tracking-tight">Code Clash</span>
+            <span className="block text-[11px] text-[#b8d2e8]">Competition admin</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Administration" className="-mx-1 flex gap-1 overflow-x-auto pb-1 sm:mx-0 sm:pb-0">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={link.active ? 'page' : undefined}
+              className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-[#d4e0e9] transition-colors"
+            >
+              {link.label}
             </Link>
+          ))}
+          <Link href="/leaderboard" className="shrink-0 rounded-md px-3 py-2 text-sm text-[#b8d2e8] transition-colors">
+            Public standings
+          </Link>
+        </nav>
 
-            <nav className="flex gap-4">
-              <Link
-                href="/admin"
-                className={`text-sm font-medium px-3 py-2 rounded-lg transition-colors ${
-                  currentPath === '/admin'
-                    ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                Overview
-              </Link>
-              <Link
-                href="/admin/competitions"
-                className={`text-sm font-medium px-3 py-2 rounded-lg transition-colors ${
-                  currentPath?.startsWith('/admin/competitions')
-                    ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                Competitions
-              </Link>
-              <Link
-                href="/admin/users"
-                className={`text-sm font-medium px-3 py-2 rounded-lg transition-colors ${
-                  currentPath === '/admin/users'
-                    ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                Lab Admins
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-4">
-            {adminName && (
-              <span className="text-sm text-zinc-500 dark:text-zinc-400 hidden sm:inline">
-                {adminName}
-              </span>
-            )}
-            <form action={logout}>
-              <button
-                type="submit"
-                className="px-3 py-2 text-xs font-medium rounded-lg text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-              >
-                Sign out
-              </button>
-            </form>
-          </div>
+        <div className="flex items-center gap-3 border-t border-[#304a62] pt-3 sm:border-0 sm:pt-0">
+          {adminName && <span className="max-w-40 truncate text-xs text-[#d4e0e9]">{adminName}</span>}
+          <form action={logout}>
+            <button type="submit" className="rounded-md border border-[#49647d] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203a54]">
+              Sign out
+            </button>
+          </form>
         </div>
       </div>
     </header>
