@@ -242,7 +242,7 @@ export function LeaderboardTable({
       'HackerRank Handle',
       'Full Name',
       'Total Score',
-      'Time Taken (MM:SS)',
+      'Time Taken (HH:MM:SS)',
       'Qualification Status',
     ];
 
@@ -467,7 +467,9 @@ export function LeaderboardTable({
                 ? 'border-slate-500/40 bg-zinc-900 text-white'
                 : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50',
               accentClass: 'text-slate-600 dark:text-slate-300',
-              watermarkClass: 'text-slate-200 dark:text-slate-800/80',
+              watermarkClass: isProjectorMode
+                ? 'text-slate-400/80'
+                : 'text-slate-400/85 dark:text-slate-300/75',
               badgeClass: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/20',
               dividerClass: 'border-zinc-100 dark:border-zinc-800',
               heightClass: 'sm:min-h-[212px]',
@@ -484,7 +486,9 @@ export function LeaderboardTable({
                 ? 'border-amber-400/60 bg-amber-950/20 text-white'
                 : 'border-amber-500/50 bg-amber-500/[0.04] dark:bg-amber-950/15 text-zinc-900 dark:text-zinc-50',
               accentClass: 'text-amber-600 dark:text-amber-400',
-              watermarkClass: 'text-amber-200/80 dark:text-amber-900/40',
+              watermarkClass: isProjectorMode
+                ? 'text-amber-400/85'
+                : 'text-amber-500/80 dark:text-amber-400/80',
               badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35',
               dividerClass: 'border-amber-500/20',
               heightClass: 'sm:min-h-[244px]',
@@ -501,7 +505,9 @@ export function LeaderboardTable({
                 ? 'border-orange-500/35 bg-zinc-900 text-white'
                 : 'border-orange-300/80 dark:border-orange-900/60 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50',
               accentClass: 'text-orange-600 dark:text-orange-400',
-              watermarkClass: 'text-orange-200/70 dark:text-orange-950/60',
+              watermarkClass: isProjectorMode
+                ? 'text-orange-400/80'
+                : 'text-orange-400/85 dark:text-orange-400/75',
               badgeClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20',
               dividerClass: 'border-zinc-100 dark:border-zinc-800',
               heightClass: 'sm:min-h-[192px]',
@@ -823,35 +829,17 @@ export function LeaderboardTable({
 
                       {/* Contestant */}
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <span
-                            aria-hidden="true"
-                            className={`size-8 rounded-full flex items-center justify-center text-xs font-mono font-semibold shrink-0 border ${
-                              item.overall_rank === 1
-                                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                                : item.overall_rank === 2
-                                ? 'bg-slate-500/15 text-slate-700 dark:text-slate-200 border-slate-400/30'
-                                : item.overall_rank === 3
-                                ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/25'
-                                : isProjectorMode
-                                ? 'bg-zinc-800 text-zinc-300 border-zinc-700'
-                                : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
-                            }`}
-                          >
-                            {item.participant_name.trim().slice(0, 2).toUpperCase() || '?'}
-                          </span>
-                          <div className="min-w-0">
-                            <div className={`font-medium truncate ${isProjectorMode ? 'text-white text-base' : 'text-zinc-900 dark:text-zinc-100'}`}>
-                              {item.participant_name}
-                            </div>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                                @{item.external_id}
-                              </span>
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 shrink-0">
-                                {item.set_code}
-                              </span>
-                            </div>
+                        <div className="min-w-0">
+                          <div className={`font-medium truncate ${isProjectorMode ? 'text-white text-base' : 'text-zinc-900 dark:text-zinc-100'}`}>
+                            {item.participant_name}
+                          </div>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                              @{item.external_id}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 shrink-0">
+                              {item.set_code}
+                            </span>
                           </div>
                         </div>
                       </td>

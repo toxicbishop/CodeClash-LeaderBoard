@@ -1,6 +1,6 @@
 /**
- * Formats a duration in seconds as zero-padded `MM:SS` using total minutes
- * (e.g. `2576` -> `"42:56"`, `4200` -> `"70:00"`).
+ * Formats a duration in seconds as zero-padded `HH:MM:SS`
+ * (e.g. `2576` -> `"00:42:56"`, `4200` -> `"01:10:00"`, `13130` -> `"03:38:50"`).
  */
 export function formatTimeTaken(
   seconds: number | null | undefined,
@@ -11,8 +11,11 @@ export function formatTimeTaken(
   }
 
   const totalSeconds = Math.round(seconds);
-  const minutes = Math.floor(totalSeconds / 60);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
   const remainingSeconds = totalSeconds % 60;
 
-  return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+  return [hours, minutes, remainingSeconds]
+    .map((unit) => String(unit).padStart(2, '0'))
+    .join(':');
 }

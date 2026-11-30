@@ -69,7 +69,7 @@ export default function TiebreakersPage() {
                   <div>
                     <h3 className="font-medium text-zinc-900 dark:text-zinc-100">Time Taken (Ascending)</h3>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                      Total cumulative time from contest start to the last accepted submission, plus any incorrect submission penalty time (displayed as MM:SS). Lower time taken ranks above higher.
+                      Total cumulative time from contest start to the last accepted submission, plus any incorrect submission penalty time (displayed as HH:MM:SS). Lower time taken ranks above higher.
                     </p>
                   </div>
                 </div>

@@ -139,7 +139,7 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
       'Set Code',
       'Total Score',
       'Problems Solved',
-      'Time Taken (MM:SS)',
+      'Time Taken (HH:MM:SS)',
       'Qualification Status',
     ].join(',');
 
