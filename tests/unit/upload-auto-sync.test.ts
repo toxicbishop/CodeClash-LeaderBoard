@@ -121,9 +121,13 @@ function setupLabSession(
   const uploadsInsert = vi.fn().mockReturnValue({
     select: vi.fn().mockReturnValue({ single: uploadsInsertSingle }),
   });
+  const retireEarlier = vi.fn().mockResolvedValue({ error: null });
   const uploadsUpdate = vi.fn().mockReturnValue({
     eq: vi.fn().mockReturnValue({
-      eq: vi.fn().mockResolvedValue({ error: null }),
+      error: null,
+      eq: vi.fn().mockReturnValue({
+        lt: retireEarlier,
+      }),
     }),
   });
   const participantsInsertSelect = vi.fn().mockResolvedValue({
@@ -165,7 +169,7 @@ function setupLabSession(
     }),
   });
 
-  return { contestSetsUpdate, uploadsInsert };
+  return { contestSetsUpdate, uploadsInsert, uploadsUpdate, retireEarlier };
 }
 
 describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
@@ -190,7 +194,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
   it('stages PENDING_APPROVAL without auto-publishing when auto_sync_status is PENDING', async () => {
     const setId = crypto.randomUUID();
     const compId = crypto.randomUUID();
-    const { uploadsInsert } = setupLabSession({
+    const { uploadsInsert, uploadsUpdate } = setupLabSession({
       set_id: setId,
       competition_id: compId,
       set_name: 'Set A',
@@ -210,7 +214,8 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     expect(res.success).toBe(true);
     expect(res.pendingApproval).toBe(true);
     expect(res.autoPublished).toBe(false);
-    expect(uploadsInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'PENDING_APPROVAL' }));
+    expect(uploadsInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'SYNCING' }));
+    expect(uploadsUpdate).toHaveBeenCalledWith({ status: 'PENDING_APPROVAL' });
     expect(publishSnapshotMock).not.toHaveBeenCalled();
   });
 
@@ -218,7 +223,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     const setId = crypto.randomUUID();
     const compId = crypto.randomUUID();
     const superAdminId = crypto.randomUUID();
-    const { uploadsInsert } = setupLabSession({
+    const { uploadsInsert, uploadsUpdate } = setupLabSession({
       set_id: setId,
       competition_id: compId,
       set_name: 'Set A',
@@ -242,11 +247,76 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     const res = await syncContestSetFromHackerRank(setId, 'ccfinal', undefined, 'Prof. Kumar');
     expect(res.success).toBe(true);
     expect(res.autoPublished).toBe(true);
-    expect(uploadsInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'APPROVED' }));
+    expect(uploadsInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'SYNCING' }));
+    expect(uploadsUpdate).toHaveBeenCalledWith({ status: 'APPROVED' });
     expect(publishSnapshotMock).toHaveBeenCalledWith(compId, superAdminId, {
       publishImmediately: true,
       auditAction: 'LEADERBOARD_AUTO_PUBLISHED',
       roundNumber: 1,
+    });
+  });
+
+  it('retries a failed publish with the same completed upload', async () => {
+    const set = {
+      set_id: crypto.randomUUID(),
+      competition_id: crypto.randomUUID(),
+      lab_incharge_name: 'Prof. Kumar',
+      hackerrank_slug: 'ccfinal',
+      auto_sync_status: 'APPROVED',
+      competitions: { status: 'PUBLISHED' },
+    };
+    const first = setupLabSession(set);
+    fetchHRMock.mockResolvedValue({
+      entries: [{ rank: 1, hacker: 'alice', score: 100, time_taken: 120, solved_challenges: 1 }],
+      total: 1,
+    });
+    publishSnapshotMock.mockResolvedValueOnce({ error: 'Publish interrupted' });
+    expect((await syncContestSetFromHackerRank(set.set_id)).error).toBe('Publish interrupted');
+    const inserted = first.uploadsInsert.mock.calls[0][0];
+    expect(inserted.sync_metadata.publish_pending).toBe(true);
+    expect(first.uploadsUpdate).not.toHaveBeenCalledWith(expect.objectContaining({ sync_metadata: expect.anything() }));
+
+    const retry = setupLabSession(set, { ...inserted, upload_id: crypto.randomUUID(), status: 'APPROVED' });
+    publishSnapshotMock.mockResolvedValueOnce({ success: true });
+    expect(await syncContestSetFromHackerRank(set.set_id)).toMatchObject({ success: true, autoPublished: true });
+    expect(retry.uploadsInsert).not.toHaveBeenCalled();
+    expect(publishSnapshotMock).toHaveBeenCalledTimes(2);
+    expect(retry.uploadsUpdate).toHaveBeenCalledWith({
+      sync_metadata: { ...inserted.sync_metadata, publish_pending: false },
+    });
+  });
+
+  it('publishes a waiting upload when the database lacks the SUPERSEDED upload status', async () => {
+    const setId = crypto.randomUUID();
+    const { retireEarlier, uploadsInsert, uploadsUpdate } = setupLabSession({
+      set_id: setId,
+      competition_id: crypto.randomUUID(),
+      lab_incharge_name: 'Lab Admin',
+      hackerrank_slug: 'ccfinal',
+      auto_sync_status: 'APPROVED',
+      competitions: { status: 'PUBLISHED' },
+    }, {
+      upload_id: crypto.randomUUID(), upload_version: 13, status: 'APPROVED',
+      sync_metadata: { content_hash: 'alice:100:120:1', publish_pending: true },
+    });
+    fetchHRMock.mockResolvedValue({
+      entries: [{ rank: 1, hacker: 'alice', score: 100, time_taken: 120, solved_challenges: 1 }],
+      total: 1,
+    });
+    retireEarlier
+      .mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied' } })
+      .mockResolvedValueOnce({ error: {
+        code: '22P02', message: 'invalid input value for enum upload_status: "SUPERSEDED"',
+      } });
+    expect((await syncContestSetFromHackerRank(setId)).error).toMatch(/permission denied/);
+    expect(publishSnapshotMock).not.toHaveBeenCalled();
+
+    publishSnapshotMock.mockResolvedValue({ success: true });
+    expect(await syncContestSetFromHackerRank(setId)).toMatchObject({ success: true, autoPublished: true });
+    expect(publishSnapshotMock).toHaveBeenCalledTimes(1);
+    expect(uploadsInsert).not.toHaveBeenCalled();
+    expect(uploadsUpdate).toHaveBeenCalledWith({
+      sync_metadata: { content_hash: 'alice:100:120:1', publish_pending: false },
     });
   });
 

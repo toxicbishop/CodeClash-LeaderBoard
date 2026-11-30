@@ -62,7 +62,7 @@ flowchart LR
   * One-click **Publish Leaderboard** generating an immutable round-scoped snapshot (`v1.0`).
   * Simplified public and contestant leaderboard route (`/leaderboard` and `/competitions/[slug]/leaderboard`):
     * High-contrast, responsive layout optimized for auditoriums, lab projectors, and mobile screens.
-    * Round tab switcher and 5-second auto-refresh polling (`Auto Sync: On (5s)`).
+    * Round tab switcher and 5-second auto-refresh polling (`Auto-refresh on (5s)`).
     * Search by participant name/code, filter by contest set, and toggle Top-K view.
     * Visual podium cards and qualification badges for Top-K contestants.
   * Export service: One-click export to CSV, Excel (`.xlsx`), and print-friendly PDF.

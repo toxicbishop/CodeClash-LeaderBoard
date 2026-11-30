@@ -1,10 +1,7 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
-import {
-  LeaderboardTable,
-  LeaderboardRowItem,
-  ContestSetItem,
-} from '@/app/competitions/[slug]/leaderboard/LeaderboardTable';
+import { LeaderboardTable } from '@/app/competitions/[slug]/leaderboard/LeaderboardTable';
+import { WaitForStandings } from './live-updates';
 import { FatFooter } from '@/components/FatFooter';
 import { getCachedLeaderboardData } from '@/lib/leaderboard/cache';
 
@@ -33,6 +30,16 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
     ? await getCachedLeaderboardData(requestedSlug, requestedRound)
     : await getCachedLeaderboardData(requestedSlug);
 
+  const waitForStandings = (
+    <WaitForStandings
+      slug={requestedSlug}
+      round={requestedRound}
+      currentRound={data.currentRound}
+      version={data.snapshot?.version}
+      status={data.status}
+    />
+  );
+
   if (data.status === 'NOT_FOUND_FOR_SLUG') {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 flex flex-col justify-between">
@@ -56,6 +63,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
           </Link>
         </main>
 
+        {waitForStandings}
         <FatFooter />
       </div>
     );
@@ -84,6 +92,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
           </Link>
         </main>
 
+        {waitForStandings}
         <FatFooter />
       </div>
     );
@@ -91,8 +100,6 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
 
   const activeComp = data.competition;
   const currentSnapshot = data.snapshot;
-  const contestSets: ContestSetItem[] = data.sets;
-  const rowItems: LeaderboardRowItem[] = data.entries;
   const isDraft = currentSnapshot?.status === 'DRAFT';
 
   return (
@@ -172,11 +179,10 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
         </div>
 
         {/* Contestant Leaderboard Table */}
-        {currentSnapshot && rowItems.length > 0 ? (
+        {currentSnapshot && data.entries.length > 0 ? (
           <LeaderboardTable
             key={`${activeComp.competition_id}-${data.viewingRound}`}
-            entries={rowItems}
-            sets={contestSets}
+            entries={data.entries}
             topK={activeComp.top_k}
             competitionName={activeComp.competition_name}
             competitionSlug={activeComp.slug}
@@ -194,6 +200,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
               <circle cx="12" cy="12" r="10" />
               <path d="M12 6v6l4 2" />
             </svg>
+            {waitForStandings}
             <h2 className="text-lg font-medium text-zinc-900 dark:text-zinc-100">
               Results under evaluation
             </h2>

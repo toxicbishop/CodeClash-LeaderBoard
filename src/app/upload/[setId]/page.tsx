@@ -88,6 +88,8 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
               Lab Credentials &amp; Auto-Sync
             </h2>
             <SyncSetClient
+              key={set.set_id}
+              hasPendingUpload={latest?.status === 'PENDING_APPROVAL'}
               setId={set.set_id}
               defaultSlug={set.hackerrank_slug}
               defaultInchargeName={set.lab_incharge_name ?? profile.name}

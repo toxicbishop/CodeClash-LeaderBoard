@@ -4,32 +4,12 @@ import { Fragment, useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatTimeTaken } from '@/lib/format/time';
-import type { CachedRoundInfo } from '@/lib/leaderboard/cache';
-
-export interface LeaderboardRowItem {
-  entry_id: string;
-  overall_rank: number;
-  total_score: number;
-  problems_solved: number | null;
-  penalty: number | null;
-  qualification_status: 'QUALIFIED' | 'NOT_QUALIFIED' | 'BOUNDARY_REVIEW';
-  participant_id: string;
-  external_id: string;
-  participant_name: string;
-  set_name: string;
-  set_code: string;
-  set_id: string;
-}
-
-export interface ContestSetItem {
-  set_id: string;
-  set_name: string;
-  set_code: string;
-}
+import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/cache';
+import { readLeaderboard } from '@/app/leaderboard/live-updates';
+import { usePolling } from '@/lib/use-polling';
 
 interface LeaderboardTableProps {
-  entries: LeaderboardRowItem[];
-  sets: ContestSetItem[];
+  entries: CachedLeaderboardRow[];
   topK: number;
   competitionName: string;
   competitionSlug?: string;
@@ -56,7 +36,7 @@ export function LeaderboardTable({
   viewingRound = 1,
 }: LeaderboardTableProps) {
   const router = useRouter();
-  const [entries, setEntries] = useState<LeaderboardRowItem[]>(initialEntries);
+  const [entries, setEntries] = useState(initialEntries);
   const [tieBreakers, setTieBreakers] = useState<{ criterion: string; direction: string }[] | undefined>(
     initialTieBreakers,
   );
@@ -69,108 +49,55 @@ export function LeaderboardTable({
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'QUALIFIED' | 'BOUNDARY'>('ALL');
   const [isProjectorMode, setIsProjectorMode] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(!isDraft);
-  const [rankDeltas, setRankDeltas] = useState<Record<string, number>>({});
-  const prevRanksRef = useRef<Map<string, number>>(new Map());
+  const [rankDeltas, setRankDeltas] = useState<Map<string, number> | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
 
-  // Detect rank climbs & drops across live leaderboard updates
   useEffect(() => {
-    const nextRanks = new Map<string, number>();
-    const deltas: Record<string, number> = {};
+    if (!rankDeltas) return;
+    const timer = setTimeout(() => setRankDeltas(null), 3500);
+    return () => clearTimeout(timer);
+  }, [rankDeltas]);
 
-    for (const item of entries) {
-      const handle = item.external_id.toLowerCase();
-      nextRanks.set(handle, item.overall_rank);
-      const prevRank = prevRanksRef.current.get(handle);
-      if (prevRank !== undefined && prevRank !== item.overall_rank) {
-        deltas[handle] = prevRank - item.overall_rank; // positive = climbed up, negative = dropped down
+  usePolling(autoRefresh, async (signal) => {
+    if (document.hidden) return;
+    try {
+      const update = await readLeaderboard({
+        comp: competitionSlug, round: viewingRound, currentRound, version: versionRef.current,
+      }, signal);
+      if (signal.aborted) return;
+      setRefreshFailed(false);
+      if (update.unchanged) return;
+      if (update.status !== 'PUBLISHED' || !update.snapshot) {
+        router.refresh();
+        return;
       }
+      if (viewingRound === currentRound && update.currentRound > currentRound) {
+        router.push(competitionSlug ? `/leaderboard?comp=${encodeURIComponent(competitionSlug)}` : '/leaderboard');
+        router.refresh();
+        return;
+      }
+
+      const previousRanks = new Map(entries.map((row) => [row.external_id.toLowerCase(), row.overall_rank]));
+      const deltas = new Map<string, number>();
+      for (const row of update.entries) {
+        const handle = row.external_id.toLowerCase();
+        const previous = previousRanks.get(handle);
+        if (previous !== undefined && previous !== row.overall_rank) deltas.set(handle, previous - row.overall_rank);
+      }
+
+      versionRef.current = update.snapshot.version;
+      setRankDeltas(deltas.size ? deltas : null);
+      setEntries(update.entries);
+      setTieBreakers(update.tieBreakers);
+      setRounds(update.rounds);
+      setCurrentRound(update.currentRound);
+      setLastUpdated(update.snapshot.published_at || update.snapshot.generated_at);
+    } catch {
+      if (!signal.aborted) setRefreshFailed(true);
     }
+  });
 
-    const hadPrevious = prevRanksRef.current.size > 0;
-    prevRanksRef.current = nextRanks;
-
-    if (!hadPrevious || Object.keys(deltas).length === 0) return;
-
-    const applyTimer = setTimeout(() => {
-      setRankDeltas(deltas);
-    }, 0);
-    const clearTimer = setTimeout(() => {
-      setRankDeltas({});
-    }, 3500);
-
-    return () => {
-      clearTimeout(applyTimer);
-      clearTimeout(clearTimer);
-    };
-  }, [entries]);
-
-  // Lightweight versioned JSON polling every 5s (avoids full-page RSC refresh unless ended)
-  useEffect(() => {
-    if (!autoRefresh) return;
-
-    const poll = async () => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      try {
-        const params = new URLSearchParams();
-        if (competitionSlug) params.set('comp', competitionSlug);
-        params.set('round', String(viewingRound));
-        params.set('currentRound', String(currentRound));
-        if (versionRef.current !== null) params.set('version', String(versionRef.current));
-
-        const res = await fetch(`/api/leaderboard?${params.toString()}`, {
-          cache: 'no-store',
-        });
-        if (!res.ok) return;
-
-        const payload = (await res.json()) as {
-          unchanged?: boolean;
-          status?: string;
-          currentRound?: number;
-          viewingRound?: number;
-          rounds?: CachedRoundInfo[];
-          snapshot?: { version: number; published_at: string | null; generated_at: string } | null;
-          sets?: ContestSetItem[];
-          tieBreakers?: { criterion: string; direction: string }[];
-          entries?: LeaderboardRowItem[];
-        };
-
-        if (payload.unchanged) return;
-
-        if (payload.status !== 'PUBLISHED' || !payload.snapshot) {
-          router.refresh();
-          return;
-        }
-
-        // If viewing the active round and a newer round went live, switch automatically
-        if (
-          payload.currentRound &&
-          viewingRound === currentRound &&
-          payload.currentRound > currentRound
-        ) {
-          const nextUrl = competitionSlug
-            ? `/leaderboard?comp=${encodeURIComponent(competitionSlug)}`
-            : '/leaderboard';
-          router.push(nextUrl);
-          router.refresh();
-          return;
-        }
-
-        versionRef.current = payload.snapshot.version;
-        if (payload.entries) setEntries(payload.entries);
-        if (payload.tieBreakers) setTieBreakers(payload.tieBreakers);
-        if (payload.rounds) setRounds(payload.rounds);
-        if (payload.currentRound) setCurrentRound(payload.currentRound);
-        setLastUpdated(payload.snapshot.published_at || payload.snapshot.generated_at);
-      } catch {
-        // Ignore transient network errors and retry on next 5s tick
-      }
-    };
-
-    const interval = setInterval(() => {
-      void poll();
-    }, 5000);
-    return () => clearInterval(interval);
-  }, [autoRefresh, competitionSlug, currentRound, viewingRound, router]);
+  const refreshLabel = !autoRefresh ? 'Auto-refresh off' : refreshFailed ? 'Auto-refresh retrying' : 'Auto-refresh on (5s)';
 
   // Fullscreen helper
   function toggleFullScreen() {
@@ -185,6 +112,7 @@ export function LeaderboardTable({
 
   // Filtered entries
   const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return entries.filter((item) => {
       // Status filter
       if (statusFilter === 'QUALIFIED' && item.qualification_status !== 'QUALIFIED') {
@@ -194,8 +122,7 @@ export function LeaderboardTable({
         return false;
       }
       // Search filter
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
+      if (q) {
         const matchesName = item.participant_name.toLowerCase().includes(q);
         const matchesId = item.external_id.toLowerCase().includes(q);
         if (!matchesName && !matchesId) {
@@ -291,6 +218,7 @@ export function LeaderboardTable({
 
           <div className="flex items-center gap-3">
             <button
+              aria-pressed={autoRefresh}
               onClick={() => setAutoRefresh(!autoRefresh)}
               className={`px-3 py-2 rounded-lg text-xs font-medium font-mono border cursor-pointer ${
                 autoRefresh
@@ -298,7 +226,7 @@ export function LeaderboardTable({
                   : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white'
               }`}
             >
-              {autoRefresh ? 'Auto Sync: On (5s) · Pause' : 'Auto Sync: Off'}
+              {refreshLabel}
             </button>
             <button
               onClick={toggleFullScreen}
@@ -658,6 +586,7 @@ export function LeaderboardTable({
           </div>
 
           <button
+            aria-pressed={autoRefresh}
             onClick={() => setAutoRefresh(!autoRefresh)}
             className={`h-9 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
               autoRefresh
@@ -667,7 +596,7 @@ export function LeaderboardTable({
             title="Toggle continuous 5s leaderboard auto-refresh"
           >
             {autoRefresh && <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />}
-            {autoRefresh ? 'Auto Sync: On (5s)' : 'Auto Sync: Off'}
+            {refreshLabel}
           </button>
 
           {!isProjectorMode && (
@@ -747,7 +676,7 @@ export function LeaderboardTable({
                   prevItem !== null &&
                   prevItem.qualification_status !== 'NOT_QUALIFIED' &&
                   item.qualification_status === 'NOT_QUALIFIED';
-                const rankDelta = rankDeltas[item.external_id.toLowerCase()] ?? 0;
+                const rankDelta = rankDeltas?.get(item.external_id.toLowerCase()) ?? 0;
                 const movementClass =
                   rankDelta > 0
                     ? 'animate-rank-climb'
@@ -756,9 +685,9 @@ export function LeaderboardTable({
                     : '';
 
                 return (
-                  <Fragment key={item.entry_id}>
+                  <Fragment key={item.external_id.toLowerCase()}>
                     {showCutoffDivider && (
-                      <tr key={`cutoff-${item.entry_id}`} className={isProjectorMode ? 'bg-zinc-900/80' : 'bg-zinc-50 dark:bg-zinc-950/60'}>
+                      <tr className={isProjectorMode ? 'bg-zinc-900/80' : 'bg-zinc-50 dark:bg-zinc-950/60'}>
                         <td colSpan={5} className="px-6 py-2">
                           <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                             <span className="flex-1 h-px bg-emerald-500/30" />
@@ -769,7 +698,6 @@ export function LeaderboardTable({
                       </tr>
                     )}
                     <tr
-                      key={`${item.entry_id}-${rankDelta}`}
                       className={`transition-colors ${movementClass} ${
                         isBoundary
                           ? 'bg-rose-500/5 hover:bg-rose-500/10'

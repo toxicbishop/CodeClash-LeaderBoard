@@ -102,7 +102,7 @@ export async function getCachedLeaderboardData(
       )
       .eq('slug', requestedSlug)
       .eq('status', 'PUBLISHED')
-      .maybeSingle();
+      .maybeSingle().throwOnError();
 
     if (!compWithSnap) {
       return {
@@ -132,7 +132,7 @@ export async function getCachedLeaderboardData(
       .eq('status', 'PUBLISHED')
       .eq('competitions.status', 'PUBLISHED')
       .order('published_at', { ascending: false, nullsFirst: false })
-      .limit(1);
+      .limit(1).throwOnError();
 
     const latestRow = latestSnapshots?.[0];
     if (latestRow) {
@@ -142,7 +142,7 @@ export async function getCachedLeaderboardData(
         .from('leaderboard_snapshots')
         .select('snapshot_id, competition_id, round_number, version, generated_at, published_at, status')
         .eq('competition_id', activeComp.competition_id)
-        .eq('status', 'PUBLISHED');
+        .eq('status', 'PUBLISHED').throwOnError();
 
       publishedSnapshots = (allPublished as unknown as CachedSnapshot[]) ?? [
         {
@@ -161,7 +161,7 @@ export async function getCachedLeaderboardData(
         .select('competition_id, slug, competition_name, description, contest_date, top_k, status, created_at')
         .eq('status', 'PUBLISHED')
         .order('created_at', { ascending: false })
-        .limit(1);
+        .limit(1).throwOnError();
 
       activeComp = competitions?.[0] ? (competitions[0] as Competition) : null;
     }
@@ -213,13 +213,13 @@ export async function getCachedLeaderboardData(
       .eq('competition_id', activeComp.competition_id)
       .eq('is_active', true)
       .order('round_number', { ascending: true })
-      .order('set_code', { ascending: true }),
+      .order('set_code', { ascending: true }).throwOnError(),
     supabase
       .from('tie_breaker_rules')
       .select('criterion, direction')
       .eq('competition_id', activeComp.competition_id)
       .eq('enabled', true)
-      .order('priority', { ascending: true }),
+      .order('priority', { ascending: true }).throwOnError(),
     currentSnapshot
       ? supabase
           .from('leaderboard_entries')
@@ -237,7 +237,7 @@ export async function getCachedLeaderboardData(
           `)
           .eq('snapshot_id', currentSnapshot.snapshot_id)
           .order('overall_rank', { ascending: true })
-          .order('total_score', { ascending: false })
+          .order('total_score', { ascending: false }).throwOnError()
       : Promise.resolve({ data: null }),
   ]);
 

@@ -156,8 +156,6 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                       set_id: s.set_id,
                       round_number: s.round_number ?? 1,
                       set_name: s.set_name,
-                      set_code: s.set_code,
-                      hackerrank_slug: s.hackerrank_slug,
                       lab_incharge_name: s.lab_incharge_name ?? null,
                       auto_sync_status: (s.auto_sync_status as AutoSyncStatus | undefined) ?? 'PENDING',
                       latest_upload_status: latestUpload?.status ?? null,

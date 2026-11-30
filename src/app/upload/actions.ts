@@ -261,7 +261,7 @@ export async function syncContestSetFromHackerRank(
     (set.assigned_lab_admin_id as string | null) !== user.id;
 
   if (metadataChanged) {
-    await adminClient
+    const { error } = await adminClient
       .from('contest_sets')
       .update({
         lab_incharge_name: resolvedInchargeName,
@@ -273,6 +273,7 @@ export async function syncContestSetFromHackerRank(
           : {}),
       })
       .eq('set_id', setId);
+    if (error) return { error: `Failed to save contest settings: ${error.message}` };
   }
 
   const { entries, total } = fetchResult;
@@ -288,13 +289,57 @@ export async function syncContestSetFromHackerRank(
 
   const { data: lastUpload } = await supabase
     .from('uploads')
-    .select('upload_version, status, record_count, sync_metadata')
+    .select('upload_id, upload_version, status, sync_metadata')
     .eq('set_id', setId)
     .order('upload_version', { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  const lastMeta = lastUpload?.sync_metadata as { content_hash?: string } | null;
+  const setRoundNumber = set.round_number ?? 1;
+  const approvedBy = set.auto_sync_approved_by ?? user.id;
+  const lastMeta = lastUpload?.sync_metadata as Record<string, unknown> | null;
+
+  async function finishApprovedUpload(uploadId: string, version: number, metadata: Record<string, unknown>) {
+    const { error: retireError } = await adminClient.from('uploads')
+      .update({ status: 'SUPERSEDED' })
+      .eq('set_id', setId)
+      .eq('status', 'APPROVED')
+      .lt('upload_version', version);
+    // Before the upload_status migration, older approvals keep their original status.
+    // Snapshot generation selects the highest approved upload_version for each set.
+    const lacksSupersededStatus = retireError?.code === '22P02' &&
+      retireError.message === 'invalid input value for enum upload_status: "SUPERSEDED"';
+    if (retireError && !lacksSupersededStatus) {
+      return `Failed to retire earlier uploads: ${retireError.message}`;
+    }
+
+    if (valid.length > 0) {
+      const snapshot = await createCompetitionSnapshot(set.competition_id, approvedBy, {
+        publishImmediately: true,
+        auditAction: 'LEADERBOARD_AUTO_PUBLISHED',
+        roundNumber: setRoundNumber,
+      });
+      if (snapshot.error) return snapshot.error;
+    }
+
+    const { error } = await adminClient.from('uploads')
+      .update({ sync_metadata: { ...metadata, publish_pending: false } })
+      .eq('upload_id', uploadId);
+    return error?.message;
+  }
+
+  // Retry a completed import's publication without creating a duplicate upload.
+  if (
+    lastUpload?.status === 'APPROVED' && currentAutoSyncStatus === 'APPROVED' &&
+    errors.length === 0 && lastMeta?.content_hash === contentHash && lastMeta.publish_pending === true
+  ) {
+    const error = await finishApprovedUpload(lastUpload.upload_id, lastUpload.upload_version, lastMeta);
+    if (error) return { error };
+    return {
+      success: true, autoPublished: valid.length > 0, recordsCount: valid.length,
+      autoSyncStatus: currentAutoSyncStatus,
+    };
+  }
   const compObj = (Array.isArray(set.competitions) ? set.competitions[0] : set.competitions) as
     | { status?: string }
     | null;
@@ -322,7 +367,13 @@ export async function syncContestSetFromHackerRank(
   const now = new Date().toISOString();
   const status = errors.length > 0 ? 'VALIDATION_FAILED' : canAutoApprove ? 'APPROVED' : 'PENDING_APPROVAL';
 
-  const setRoundNumber = (set as { round_number?: number | null }).round_number ?? 1;
+  const syncMetadata = {
+    total,
+    fetched_count: entries.length,
+    duplicates_in_set: duplicateHandles,
+    content_hash: contentHash,
+    publish_pending: canAutoApprove,
+  };
 
   // 5. Cross-set collision detection: Check if external_ids exist in other sets of this SAME round
   const { data: existingParticipants } = await supabase
@@ -351,14 +402,6 @@ export async function syncContestSetFromHackerRank(
     }
   });
 
-  if (canAutoApprove) {
-    await adminClient
-      .from('uploads')
-      .update({ status: 'SUPERSEDED' })
-      .eq('set_id', setId)
-      .eq('status', 'APPROVED');
-  }
-
   // 6. Insert into uploads
   const { data: upload, error: uploadError } = await adminClient
     .from('uploads')
@@ -368,14 +411,9 @@ export async function syncContestSetFromHackerRank(
       uploaded_by: user.id,
       hackerrank_slug: slug,
       upload_version: nextVersion,
-      status,
+      status: 'SYNCING',
       record_count: valid.length,
-      sync_metadata: {
-        total,
-        fetched_count: entries.length,
-        duplicates_in_set: duplicateHandles,
-        content_hash: contentHash,
-      },
+      sync_metadata: syncMetadata,
       validation_errors: errors.length > 0 ? errors : null,
       collision_flags: collisions.length > 0 ? collisions : null,
       ...(canAutoApprove
@@ -439,23 +477,17 @@ export async function syncContestSetFromHackerRank(
     }
   }
 
-  // 8. Auto-publish live leaderboard for this set's round if it has one-time Super Admin approval
+  const { error: finalizeError } = await adminClient.from('uploads')
+    .update({ status })
+    .eq('upload_id', upload.upload_id);
+  if (finalizeError) return { error: `Failed to finalize upload: ${finalizeError.message}` };
+
   let autoPublished = false;
-  if (canAutoApprove && valid.length > 0) {
-    const snapRes = await createCompetitionSnapshot(
-      set.competition_id,
-      set.auto_sync_approved_by ?? user.id,
-      {
-        publishImmediately: true,
-        auditAction: 'LEADERBOARD_AUTO_PUBLISHED',
-        roundNumber: setRoundNumber,
-      },
-    );
-    if (snapRes.error) {
-      return { error: snapRes.error };
-    }
-    autoPublished = true;
-  } else if (!canAutoApprove) {
+  if (canAutoApprove) {
+    const error = await finishApprovedUpload(upload.upload_id, nextVersion, syncMetadata);
+    if (error) return { error };
+    autoPublished = valid.length > 0;
+  } else {
     // Update competition status for pending approval workflow
     const { data: allSets } = await adminClient
       .from('contest_sets')

@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   getContestSetSyncStatus,
   syncContestSetFromHackerRank,
 } from '@/app/upload/actions';
+import { POLL_INTERVAL_MS, RETRY_INTERVAL_MS, usePolling } from '@/lib/use-polling';
 import type { AutoSyncStatus } from '@/types/database';
 
 interface SyncSetClientProps {
@@ -13,19 +14,17 @@ interface SyncSetClientProps {
   defaultSlug: string;
   defaultInchargeName: string;
   initialAutoSyncStatus: AutoSyncStatus;
+  hasPendingUpload: boolean;
   initialRejectionReason?: string | null;
   hasSavedCookie?: boolean;
 }
-
-const AUTO_SYNC_INTERVAL_MS = 5_000;
-const ERROR_RETRY_INTERVAL_MS = 10_000;
-const APPROVAL_POLL_INTERVAL_MS = 5_000;
 
 export default function SyncSetClient({
   setId,
   defaultSlug,
   defaultInchargeName,
   initialAutoSyncStatus,
+  hasPendingUpload,
   initialRejectionReason = null,
   hasSavedCookie = false,
 }: SyncSetClientProps) {
@@ -37,260 +36,133 @@ export default function SyncSetClient({
 
   const [autoSyncStatus, setAutoSyncStatus] = useState<AutoSyncStatus>(initialAutoSyncStatus);
   const [rejectionReason, setRejectionReason] = useState<string | null>(initialRejectionReason);
-  const [isWaitingApproval, setIsWaitingApproval] = useState(false);
+  const [isWaitingApproval, setIsWaitingApproval] = useState(initialAutoSyncStatus === 'PENDING' && hasPendingUpload);
   const [isAutoSyncing, setIsAutoSyncing] = useState(initialAutoSyncStatus === 'APPROVED');
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [syncCount, setSyncCount] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
 
-  const autoSyncRef = useRef(false);
-  const waitingApprovalRef = useRef(false);
-  const inFlightRef = useRef(false);
-  const cycleIdRef = useRef(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const runSyncCycleRef = useRef<() => Promise<void>>(async () => {});
+  const [syncStartDelay, setSyncStartDelay] = useState(0);
 
-  const slugRef = useRef(slug);
-  const cookieRef = useRef(cookie);
-  const inchargeNameRef = useRef(inchargeName);
+  function recordSync() {
+    setSyncCount((count) => count + 1);
+    setLastSyncedAt(new Date().toLocaleTimeString());
+  }
 
-  useEffect(() => {
-    slugRef.current = slug;
-  }, [slug]);
+  function rejectSync(reason?: string | null) {
+    const text = reason ?? 'Auto-sync was cancelled by the Super Admin.';
+    setIsWaitingApproval(false);
+    setIsAutoSyncing(false);
+    setAutoSyncStatus('REJECTED');
+    setRejectionReason(text);
+    setMessage({ text, type: 'error' });
+    router.refresh();
+  }
 
-  useEffect(() => {
-    cookieRef.current = cookie;
-  }, [cookie]);
-
-  useEffect(() => {
-    inchargeNameRef.current = inchargeName;
-  }, [inchargeName]);
-
-  const clearTimer = useCallback(() => {
-    cycleIdRef.current += 1;
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const runSyncCycle = useCallback(async () => {
-    if (!autoSyncRef.current || inFlightRef.current) return;
-
-    const myCycle = cycleIdRef.current;
-    inFlightRef.current = true;
+  usePolling(isAutoSyncing, async (signal) => {
     setIsSyncingNow(true);
-
-    const activeCookie = cookieRef.current;
-    let res: Awaited<ReturnType<typeof syncContestSetFromHackerRank>>;
     try {
-      res = await syncContestSetFromHackerRank(
-        setId,
-        slugRef.current,
-        activeCookie || undefined,
-        inchargeNameRef.current,
-      );
-    } catch (err: unknown) {
-      res = { error: `Sync request failed: ${String(err)}` };
-    } finally {
-      inFlightRef.current = false;
-      setIsSyncingNow(false);
-    }
-
-    if (!autoSyncRef.current || cycleIdRef.current !== myCycle) return;
-
-    if (res.rejected || res.autoSyncStatus === 'REJECTED') {
-      autoSyncRef.current = false;
-      setIsAutoSyncing(false);
-      setAutoSyncStatus('REJECTED');
-      setRejectionReason(res.error ?? 'Auto-sync was cancelled by the Super Admin.');
-      setMessage({
-        text: res.error ?? 'Auto-sync was cancelled by the Super Admin.',
-        type: 'error',
-      });
-      router.refresh();
-      return;
-    }
-
-    let nextDelay = AUTO_SYNC_INTERVAL_MS;
-    if (res.error) {
-      nextDelay = ERROR_RETRY_INTERVAL_MS;
-      setMessage({ text: res.error, type: 'error' });
-    } else {
-      if (activeCookie.trim()) {
-        setCookieSaved(true);
-        setCookie('');
-        cookieRef.current = '';
+      const result = await syncContestSetFromHackerRank(setId, undefined, undefined, inchargeName);
+      if (signal.aborted) return;
+      if (result.autoSyncStatus === 'REJECTED') {
+        rejectSync(result.error);
+        return;
       }
-      setSyncCount((c) => c + 1);
-      setLastSyncedAt(new Date().toLocaleTimeString());
-
-      if (res.autoSyncStatus === 'PENDING' || res.pendingApproval) {
-        autoSyncRef.current = false;
+      if (result.error) {
+        setMessage({ text: result.error, type: 'error' });
+        return RETRY_INTERVAL_MS;
+      }
+      recordSync();
+      if (result.autoSyncStatus === 'PENDING') {
         setIsAutoSyncing(false);
         setAutoSyncStatus('PENDING');
-        waitingApprovalRef.current = true;
         setIsWaitingApproval(true);
-        setMessage({
-          text: `Synced ${res.recordsCount} participants — waiting for one-time Super Admin approval.`,
-          type: 'info',
-        });
+        setMessage({ text: 'Waiting for Super Admin approval.', type: 'info' });
         router.refresh();
         return;
       }
-
       setMessage({
-        text: res.unchanged
-          ? `Up to date — ${res.recordsCount} participants (live on leaderboard).`
-          : `Live Auto-Sync updated ${res.recordsCount} participants straight to the leaderboard!`,
+        text: result.unchanged
+          ? `Leaderboard up to date (${result.recordsCount} participants).`
+          : `Synced ${result.recordsCount} participants to the leaderboard.`,
         type: 'success',
       });
-      if (!res.unchanged) {
-        router.refresh();
-      }
+      if (!result.unchanged) router.refresh();
+    } catch (error) {
+      if (!signal.aborted) setMessage({ text: `Sync failed: ${String(error)}`, type: 'error' });
+      return RETRY_INTERVAL_MS;
+    } finally {
+      setIsSyncingNow(false);
     }
+  }, syncStartDelay);
 
-    if (autoSyncRef.current && cycleIdRef.current === myCycle) {
-      timerRef.current = setTimeout(() => {
-        void runSyncCycleRef.current();
-      }, nextDelay);
+  usePolling(isWaitingApproval, async (signal) => {
+    const result = await getContestSetSyncStatus(setId);
+    if (signal.aborted) return;
+    if (result.error) {
+      setMessage({ text: result.error, type: 'error' });
+      return RETRY_INTERVAL_MS;
     }
-  }, [router, setId]);
-
-  useEffect(() => {
-    runSyncCycleRef.current = runSyncCycle;
-  }, [runSyncCycle]);
-
-  // Stop loops cleanly only on unmount (or setId change)
-  useEffect(() => {
-    return () => {
-      autoSyncRef.current = false;
-      waitingApprovalRef.current = false;
-      clearTimer();
-    };
-  }, [clearTimer, setId]);
-
-  // Start sync loop if initially approved (without double-starting when already active)
-  useEffect(() => {
-    if (initialAutoSyncStatus === 'APPROVED' && !autoSyncRef.current) {
-      autoSyncRef.current = true;
+    if (result.autoSyncStatus === 'REJECTED') {
+      rejectSync(result.rejectionReason);
+    } else if (result.autoSyncStatus === 'APPROVED') {
+      setAutoSyncStatus('APPROVED');
+      setIsWaitingApproval(false);
+      setSyncStartDelay(0);
       setIsAutoSyncing(true);
-      void runSyncCycle();
+      setMessage({ text: 'Super Admin approved. Live Auto-Sync is running.', type: 'success' });
+      router.refresh();
     }
-  }, [initialAutoSyncStatus, runSyncCycle]);
+  });
 
-  // Poll every 5s while waiting for one-time Super Admin approval; auto-start loop once approved
-  useEffect(() => {
-    if (!isWaitingApproval || autoSyncStatus !== 'PENDING') return;
-    waitingApprovalRef.current = true;
-
-    const poll = setInterval(async () => {
-      if (!waitingApprovalRef.current) return;
-      const statusRes = await getContestSetSyncStatus(setId);
-      if (!waitingApprovalRef.current) return;
-
-      if (statusRes.autoSyncStatus === 'APPROVED') {
-        waitingApprovalRef.current = false;
-        setIsWaitingApproval(false);
-        setAutoSyncStatus('APPROVED');
-        setRejectionReason(null);
-        autoSyncRef.current = true;
-        setIsAutoSyncing(true);
-        setMessage({
-          text: 'Super Admin approved! Live Auto-Sync is now running automatically.',
-          type: 'success',
-        });
-        router.refresh();
-        void runSyncCycle();
-      } else if (statusRes.autoSyncStatus === 'REJECTED') {
-        waitingApprovalRef.current = false;
-        setIsWaitingApproval(false);
-        setAutoSyncStatus('REJECTED');
-        setRejectionReason(statusRes.rejectionReason ?? 'Sync request was rejected by the Super Admin.');
-        setMessage({
-          text: statusRes.rejectionReason ?? 'Sync request was rejected by the Super Admin.',
-          type: 'error',
-        });
-        router.refresh();
-      }
-    }, APPROVAL_POLL_INTERVAL_MS);
-
-    return () => {
-      waitingApprovalRef.current = false;
-      clearInterval(poll);
-    };
-  }, [autoSyncStatus, isWaitingApproval, router, runSyncCycle, setId]);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-
-    // Stop active auto-sync if currently running
-    if (autoSyncRef.current) {
-      autoSyncRef.current = false;
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (isAutoSyncing) {
       setIsAutoSyncing(false);
-      clearTimer();
       return;
     }
-
+    if (isSyncingNow || isWaitingApproval) return;
     if (!inchargeName.trim()) {
       setMessage({ text: 'Please enter the Lab In-Charge Name.', type: 'error' });
       return;
     }
 
     setMessage(null);
-    setRejectionReason(null);
     setIsSyncingNow(true);
-
-    const activeCookie = cookie.trim();
-    const res = await syncContestSetFromHackerRank(
-      setId,
-      slug,
-      activeCookie || undefined,
-      inchargeName,
-      { isRequest: true },
-    );
-    setIsSyncingNow(false);
-
-    if (res.error) {
-      setMessage({ text: res.error, type: 'error' });
-      return;
-    }
-
-    if (activeCookie) {
-      setCookieSaved(true);
-      setCookie('');
-      cookieRef.current = '';
-    }
-
-    setSyncCount((c) => c + 1);
-    setLastSyncedAt(new Date().toLocaleTimeString());
-
-    if (res.autoSyncStatus === 'APPROVED') {
-      setAutoSyncStatus('APPROVED');
-      setIsWaitingApproval(false);
-      autoSyncRef.current = true;
-      setIsAutoSyncing(true);
-      setMessage({
-        text: `Synced ${res.recordsCount} participants — Live Auto-Sync is active.`,
-        type: 'success',
-      });
+    try {
+      const result = await syncContestSetFromHackerRank(
+        setId, slug, cookie.trim() || undefined, inchargeName, { isRequest: true },
+      );
+      if (result.error) {
+        setMessage({ text: result.error, type: 'error' });
+        return;
+      }
+      if (cookie.trim()) {
+        setCookieSaved(true);
+        setCookie('');
+      }
+      recordSync();
+      setRejectionReason(null);
+      if (result.autoSyncStatus === 'APPROVED') {
+        setAutoSyncStatus('APPROVED');
+        setSyncStartDelay(POLL_INTERVAL_MS);
+        setIsAutoSyncing(true);
+        setMessage({ text: `Synced ${result.recordsCount} participants. Live Auto-Sync is active.`, type: 'success' });
+      } else {
+        setAutoSyncStatus('PENDING');
+        setIsWaitingApproval(true);
+        setMessage({ text: `Approval requested for ${result.recordsCount} participants.`, type: 'info' });
+      }
       router.refresh();
-      timerRef.current = setTimeout(() => {
-        void runSyncCycle();
-      }, AUTO_SYNC_INTERVAL_MS);
-    } else {
-      setAutoSyncStatus('PENDING');
-      setIsWaitingApproval(true);
-      setMessage({
-        text: `Approval request sent (${res.recordsCount} participants verified). Auto-sync will start automatically once Super Admin approves.`,
-        type: 'info',
-      });
-      router.refresh();
+    } catch (error) {
+      setMessage({ text: `Sync request failed: ${String(error)}`, type: 'error' });
+    } finally {
+      setIsSyncingNow(false);
     }
   }
 
-  const inputsLocked = isAutoSyncing || isWaitingApproval;
+  const inputsLocked = isSyncingNow || isAutoSyncing || isWaitingApproval;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -311,10 +183,7 @@ export default function SyncSetClient({
           </div>
           <button
             type="button"
-            onClick={() => {
-              waitingApprovalRef.current = false;
-              setIsWaitingApproval(false);
-            }}
+            onClick={() => setIsWaitingApproval(false)}
             className="text-[11px] underline hover:no-underline cursor-pointer"
           >
             Edit details
@@ -419,7 +288,7 @@ export default function SyncSetClient({
 
       <button
         type="submit"
-        disabled={isSyncingNow && !isAutoSyncing}
+        disabled={isWaitingApproval || (isSyncingNow && !isAutoSyncing)}
         className={`w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold text-white transition-colors shadow-sm cursor-pointer disabled:opacity-50 ${
           isAutoSyncing
             ? 'bg-rose-600 hover:bg-rose-500'
@@ -430,6 +299,8 @@ export default function SyncSetClient({
           ? 'Stop Auto-Sync'
           : isSyncingNow
           ? 'Verifying with HackerRank...'
+          : isWaitingApproval
+          ? 'Awaiting approval'
           : autoSyncStatus === 'REJECTED'
           ? 'Re-send Approval Request & Auto-Sync'
           : autoSyncStatus === 'APPROVED'

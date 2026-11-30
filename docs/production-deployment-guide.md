@@ -199,12 +199,12 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
   1. Open the public leaderboard: `https://<your-app-domain>/leaderboard?comp=code-clash-2026-finals`.
   2. Click the **⛶ Projector** button in the control bar.
   3. Click **⛶ Fullscreen**.
-  4. Ensure the **● Auto Sync: On (5s)** badge is active.
+  4. Ensure the **● Auto-refresh on (5s)** badge is active.
 - *The screen polls for published snapshots every 5 seconds and updates automatically.*
 
 #### 3. Ingestion Phase (Immediately After Each Round Ends)
 - **Master Lab Admin** logs in at `/login` (redirects to `/upload`).
-- For each set in the completed round, the auto-sync should already be pulling live data every 5 seconds.
+- Keep the authenticated upload dashboard open to sync approved sets from HackerRank. An open set detail page can also sync its own approved set.
 - Confirm sync count and last sync timestamp are updating in the lab page.
 
 #### 4. Review & Cross-Set Collision Check

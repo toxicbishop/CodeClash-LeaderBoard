@@ -14,6 +14,7 @@ export type UploadStatus =
   | 'VALIDATION_FAILED'
   | 'PENDING_APPROVAL'
   | 'APPROVED'
+  | 'SUPERSEDED'
   | 'REJECTED';
 
 export type SnapshotStatus = 'DRAFT' | 'APPROVED' | 'PUBLISHED' | 'SUPERSEDED';

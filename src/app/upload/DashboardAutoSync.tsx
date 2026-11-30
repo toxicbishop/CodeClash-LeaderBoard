@@ -1,206 +1,83 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   getContestSetSyncStatus,
   syncContestSetFromHackerRank,
 } from '@/app/upload/actions';
+import { RETRY_INTERVAL_MS, usePolling } from '@/lib/use-polling';
 import type { AutoSyncStatus } from '@/types/database';
 
 export interface DashboardSyncSetItem {
   set_id: string;
   round_number: number;
   set_name: string;
-  set_code: string;
-  hackerrank_slug: string;
   lab_incharge_name: string | null;
   auto_sync_status: AutoSyncStatus;
   latest_upload_status: string | null;
 }
 
-interface SetSyncOutcome {
-  status: 'updated' | 'unchanged' | 'error';
-  recordsCount?: number;
-  error?: string;
-}
-
-const DASHBOARD_SYNC_INTERVAL_MS = 5_000;
-const DASHBOARD_ERROR_INTERVAL_MS = 10_000;
-
 export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
   const router = useRouter();
 
-  const approvedSets = useMemo(
-    () =>
-      sets.filter(
-        (s) => s.auto_sync_status === 'APPROVED' && Boolean(s.lab_incharge_name?.trim()),
-      ),
-    [sets],
+  const approvedSets = sets.filter(
+    (set) => set.auto_sync_status === 'APPROVED' && set.lab_incharge_name?.trim(),
   );
-
-  const pendingSets = useMemo(
-    () =>
-      sets.filter(
-        (s) => s.auto_sync_status === 'PENDING' && s.latest_upload_status !== null,
-      ),
-    [sets],
+  const pendingSets = sets.filter(
+    (set) => set.auto_sync_status === 'PENDING' && set.latest_upload_status !== null,
   );
-
+  const hasWork = approvedSets.length > 0 || pendingSets.length > 0;
   const [isPaused, setIsPaused] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncCycles, setSyncCycles] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [outcomes, setOutcomes] = useState<Record<string, SetSyncOutcome>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const approvedSetsRef = useRef(approvedSets);
-  const pendingSetsRef = useRef(pendingSets);
-  const isPausedRef = useRef(isPaused);
-  const inFlightRef = useRef(false);
-  const cycleIdRef = useRef(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const runLoopRef = useRef<() => Promise<void>>(async () => {});
-
-  useEffect(() => {
-    approvedSetsRef.current = approvedSets;
-  }, [approvedSets]);
-
-  useEffect(() => {
-    pendingSetsRef.current = pendingSets;
-  }, [pendingSets]);
-
-  useEffect(() => {
-    isPausedRef.current = isPaused;
-  }, [isPaused]);
-
-  const clearTimer = useCallback(() => {
-    cycleIdRef.current += 1;
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const runCycle = useCallback(async () => {
-    if (isPausedRef.current || inFlightRef.current) return;
-
-    const currentApproved = approvedSetsRef.current;
-    const currentPending = pendingSetsRef.current;
-    if (currentApproved.length === 0 && currentPending.length === 0) return;
-
-    const myCycle = cycleIdRef.current;
-    inFlightRef.current = true;
+  usePolling(!isPaused && hasWork, async (signal) => {
+    const nextErrors: Record<string, string> = {};
+    let needsRefresh = false;
     setIsSyncing(true);
 
-    let needsRefresh = false;
-    let hadError = false;
-    const nextOutcomes: Record<string, SetSyncOutcome> = {};
-
     try {
-      // Sync approved sets sequentially inside the cycle so concurrent snapshot versions don't collide
-      for (const s of currentApproved) {
-        if (isPausedRef.current || cycleIdRef.current !== myCycle) break;
-
+      for (const set of approvedSets) {
+        if (signal.aborted) return;
         try {
-          const res = await syncContestSetFromHackerRank(
-            s.set_id,
-            s.hackerrank_slug,
-            undefined,
-            s.lab_incharge_name ?? undefined,
-          );
-
-          if (res.rejected || res.autoSyncStatus === 'REJECTED') {
-            needsRefresh = true;
-            nextOutcomes[s.set_id] = {
-              status: 'error',
-              error: res.error ?? 'Cancelled by Super Admin.',
-            };
-          } else if (res.error) {
-            hadError = true;
-            nextOutcomes[s.set_id] = {
-              status: 'error',
-              error: res.error,
-            };
-          } else {
-            nextOutcomes[s.set_id] = {
-              status: res.unchanged ? 'unchanged' : 'updated',
-              recordsCount: res.recordsCount,
-            };
-            if (!res.unchanged) {
-              needsRefresh = true;
-            }
-          }
-        } catch (err: unknown) {
-          hadError = true;
-          nextOutcomes[s.set_id] = {
-            status: 'error',
-            error: `Sync failed: ${String(err)}`,
-          };
+          const result = await syncContestSetFromHackerRank(set.set_id);
+          if (result.error) nextErrors[set.set_id] = result.error;
+          if (result.autoSyncStatus && result.autoSyncStatus !== 'APPROVED') needsRefresh = true;
+          if (result.success && !result.unchanged) needsRefresh = true;
+        } catch (error) {
+          nextErrors[set.set_id] = `Sync failed: ${String(error)}`;
         }
       }
 
-      // Check if any PENDING set has been approved or rejected by Super Admin
-      for (const s of currentPending) {
-        if (isPausedRef.current || cycleIdRef.current !== myCycle) break;
+      for (const set of pendingSets) {
+        if (signal.aborted) return;
         try {
-          const statusRes = await getContestSetSyncStatus(s.set_id);
-          if (statusRes.autoSyncStatus === 'APPROVED' || statusRes.autoSyncStatus === 'REJECTED') {
-            needsRefresh = true;
-          }
-        } catch {
-          // Ignore transient status poll error
+          const result = await getContestSetSyncStatus(set.set_id);
+          if (result.error) nextErrors[set.set_id] = result.error;
+          if (result.autoSyncStatus && result.autoSyncStatus !== 'PENDING') needsRefresh = true;
+        } catch (error) {
+          nextErrors[set.set_id] = `Approval check failed: ${String(error)}`;
         }
       }
+
+      if (signal.aborted) return;
+      setErrors(nextErrors);
+      if (approvedSets.length > 0) {
+        setSyncCycles((count) => count + 1);
+        setLastSyncedAt(new Date().toLocaleTimeString());
+      }
+      if (needsRefresh) router.refresh();
+      if (Object.keys(nextErrors).length > 0) return RETRY_INTERVAL_MS;
     } finally {
-      inFlightRef.current = false;
       setIsSyncing(false);
     }
+  }, 0);
 
-    if (cycleIdRef.current !== myCycle) return;
-
-    if (Object.keys(nextOutcomes).length > 0) {
-      setOutcomes((prev) => ({ ...prev, ...nextOutcomes }));
-    }
-    if (currentApproved.length > 0) {
-      setSyncCycles((c) => c + 1);
-      setLastSyncedAt(new Date().toLocaleTimeString());
-    }
-    if (needsRefresh) {
-      router.refresh();
-    }
-
-    if (!isPausedRef.current && (approvedSetsRef.current.length > 0 || pendingSetsRef.current.length > 0)) {
-      const delay = hadError ? DASHBOARD_ERROR_INTERVAL_MS : DASHBOARD_SYNC_INTERVAL_MS;
-      timerRef.current = setTimeout(() => {
-        void runLoopRef.current();
-      }, delay);
-    }
-  }, [router]);
-
-  useEffect(() => {
-    runLoopRef.current = runCycle;
-  }, [runCycle]);
-
-  const hasWork = approvedSets.length > 0 || pendingSets.length > 0;
-
-  useEffect(() => {
-    if (!isPaused && hasWork) {
-      timerRef.current = setTimeout(() => {
-        void runCycle();
-      }, 0);
-    }
-    return () => {
-      clearTimer();
-    };
-  }, [clearTimer, hasWork, isPaused, runCycle]);
-
-  if (!hasWork) {
-    return null;
-  }
-
-  const errorEntries = approvedSets
-    .map((s) => ({ set: s, outcome: outcomes[s.set_id] }))
-    .filter((item) => item.outcome?.status === 'error');
+  if (!hasWork) return null;
+  const errorEntries = sets.filter((set) => errors[set.set_id]);
 
   return (
     <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] dark:bg-emerald-950/20 p-4 shadow-sm space-y-3">
@@ -250,7 +127,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
 
       {errorEntries.length > 0 && (
         <div className="space-y-1.5 pt-2 border-t border-emerald-500/20">
-          {errorEntries.map(({ set, outcome }) => (
+          {errorEntries.map((set) => (
             <div
               key={set.set_id}
               className="text-[11px] text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-md px-3 py-1.5"
@@ -258,7 +135,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
               <span className="font-semibold">
                 Round {set.round_number} · {set.set_name}:
               </span>{' '}
-              {outcome?.error}
+              {errors[set.set_id]}
             </div>
           ))}
         </div>
