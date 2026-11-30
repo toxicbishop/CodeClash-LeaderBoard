@@ -18,7 +18,7 @@ export function AdminNav({ currentPath, adminName }: AdminNavProps) {
     <header className="atlas-admin-header sticky top-0 z-30 border-b">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-3 sm:px-6 lg:px-8 sm:flex-row sm:items-center sm:justify-between">
         <Link href="/admin" className="flex w-fit items-center gap-3 rounded-md focus-visible:outline-offset-4">
-          <Image src="/logo.png" alt="" width={1536} height={550} preload className="h-9 w-[100px] object-contain object-left" />
+          <Image src="/logo.png" alt="" width={1536} height={550} sizes="100px" preload className="h-9 w-[100px] object-contain object-left" />
           <span>
             <span className="block text-sm font-bold tracking-tight">Code Clash</span>
             <span className="block text-[11px] text-[#b8d2e8]">Competition admin</span>

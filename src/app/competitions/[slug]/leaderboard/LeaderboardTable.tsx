@@ -426,7 +426,6 @@ export function LeaderboardTable({
           </div>
           <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">
             {leadingScore}
-            <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400 ml-1">pts</span>
           </div>
         </div>
         <div className="px-5 py-3.5">
@@ -551,19 +550,11 @@ export function LeaderboardTable({
                   </div>
 
                   <div className={`relative z-10 mt-6 pt-4 border-t ${slot.dividerClass} flex justify-between items-baseline gap-2`}>
-                    <div>
-                      <span className={`${slot.scoreSizeClass} font-semibold tabular-nums font-mono ${slot.accentClass}`}>
-                        {slot.entry.total_score}
-                      </span>
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400 ml-1">pts</span>
+                    <div className={`${slot.scoreSizeClass} font-semibold tabular-nums font-mono ${slot.accentClass}`}>
+                      {slot.entry.total_score}
                     </div>
                     <div className="text-right text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                       {formatTimeTaken(slot.entry.penalty)}
-                      {slot.entry.problems_solved !== null && (
-                        <span className="ml-2 text-zinc-400 dark:text-zinc-500">
-                          &middot; {slot.entry.problems_solved} solved
-                        </span>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -867,15 +858,9 @@ export function LeaderboardTable({
 
                       {/* Total Score */}
                       <td className="px-6 py-4 text-right">
-                        <div className={`font-mono font-semibold tabular-nums ${isProjectorMode ? 'text-2xl text-white' : 'text-base text-zinc-900 dark:text-zinc-50'}`}>
+                        <span className={`font-mono font-semibold tabular-nums ${isProjectorMode ? 'text-2xl text-white' : 'text-base text-zinc-900 dark:text-zinc-50'}`}>
                           {item.total_score}
-                          <span className="text-[11px] font-normal text-zinc-400 dark:text-zinc-500 ml-1">pts</span>
-                        </div>
-                        {item.problems_solved !== null && (
-                          <div className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                            {item.problems_solved} solved
-                          </div>
-                        )}
+                        </span>
                       </td>
 
                       {/* Time Taken */}

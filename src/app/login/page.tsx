@@ -14,7 +14,7 @@ export default function LoginPage() {
       <main className="atlas-login-layout flex-1">
         <section className="atlas-login-story" aria-labelledby="login-story-title">
           <Link href="/" className="flex w-fit items-center gap-3 text-white">
-            <Image src="/logo.png" alt="" width={1536} height={550} preload className="h-12 w-[134px] object-contain object-left" />
+            <Image src="/logo.png" alt="" width={1536} height={550} sizes="134px" preload className="h-12 w-[134px] object-contain object-left" />
             <span className="text-sm font-bold tracking-tight">Code Clash <span className="font-normal text-[#b8d2e8]">/ 2026</span></span>
           </Link>
 
