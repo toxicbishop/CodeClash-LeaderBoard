@@ -191,30 +191,50 @@ export async function createCompetitionSnapshot(
     competition.top_k,
   );
 
-  const newVersion = (lastSnap?.version ?? 0) + 1;
+  let newVersion = (lastSnap?.version ?? 0) + 1;
   const now = new Date().toISOString();
+  let snapshot: { snapshot_id: string } | null = null;
+  let snapError: { code?: string; message: string } | null = null;
 
-  const { data: snapshot, error: snapError } = await adminClient
-    .from('leaderboard_snapshots')
-    .insert({
-      competition_id: competitionId,
-      round_number: targetRound,
-      version: newVersion,
-      generated_by: actorUserId,
-      ...(options.publishImmediately
-        ? {
-            status: 'PUBLISHED',
-            approved_by: actorUserId,
-            approved_at: now,
-            published_by: actorUserId,
-            published_at: now,
-          }
-        : {
-            status: 'DRAFT',
-          }),
-    })
-    .select('snapshot_id')
-    .single();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) {
+      const { data: latestSnap } = await adminClient
+        .from('leaderboard_snapshots')
+        .select('version')
+        .eq('competition_id', competitionId)
+        .order('version', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      newVersion = (latestSnap?.version ?? 0) + 1;
+    }
+
+    const insertRes = await adminClient
+      .from('leaderboard_snapshots')
+      .insert({
+        competition_id: competitionId,
+        round_number: targetRound,
+        version: newVersion,
+        generated_by: actorUserId,
+        ...(options.publishImmediately
+          ? {
+              status: 'PUBLISHED',
+              approved_by: actorUserId,
+              approved_at: now,
+              published_by: actorUserId,
+              published_at: now,
+            }
+          : {
+              status: 'DRAFT',
+            }),
+      })
+      .select('snapshot_id')
+      .single();
+
+    snapshot = insertRes.data;
+    snapError = insertRes.error;
+    if (snapshot && !snapError) break;
+    if (snapError?.code !== '23505') break;
+  }
 
   if (snapError || !snapshot) {
     return { error: `Failed to create snapshot: ${snapError?.message}` };

@@ -165,8 +165,8 @@ export async function syncContestSetFromHackerRank(
     return { error: 'Invalid contest set ID.' };
   }
 
-  // Rate limiting per user: 12 syncs per 60 seconds (supports 10s auto-sync loop)
-  const rateLimit = checkRateLimit('hr_sync', user.id, 12, 60000);
+  // Rate limiting per user + contest set: 24 syncs per 60 seconds (supports 5s auto-sync across multiple sets)
+  const rateLimit = checkRateLimit('hr_sync', `${user.id}:${setId}`, 24, 60000);
   if (!rateLimit.success) {
     const waitSec = Math.max(1, Math.ceil(rateLimit.resetMs / 1000));
     return {
@@ -252,19 +252,28 @@ export async function syncContestSetFromHackerRank(
 
   const adminClient = createAdminClient();
 
-  // Persist verified credentials, Lab In-Charge name, and auto-sync state
-  await adminClient
-    .from('contest_sets')
-    .update({
-      lab_incharge_name: resolvedInchargeName,
-      assigned_lab_admin_id: user.id,
-      ...(providedCookie ? { hr_session_cookie: encryptSecret(providedCookie) } : {}),
-      ...(slugChanged ? { hackerrank_slug: slug } : {}),
-      ...(resetToPending
-        ? { auto_sync_status: 'PENDING', auto_sync_rejection_reason: null }
-        : {}),
-    })
-    .eq('set_id', setId);
+  // Only update contest_sets when credentials, metadata, or approval state actually changed
+  const metadataChanged =
+    resetToPending ||
+    Boolean(providedCookie) ||
+    slugChanged ||
+    resolvedInchargeName !== ((set.lab_incharge_name as string | null) ?? '').trim() ||
+    (set.assigned_lab_admin_id as string | null) !== user.id;
+
+  if (metadataChanged) {
+    await adminClient
+      .from('contest_sets')
+      .update({
+        lab_incharge_name: resolvedInchargeName,
+        assigned_lab_admin_id: user.id,
+        ...(providedCookie ? { hr_session_cookie: encryptSecret(providedCookie) } : {}),
+        ...(slugChanged ? { hackerrank_slug: slug } : {}),
+        ...(resetToPending
+          ? { auto_sync_status: 'PENDING', auto_sync_rejection_reason: null }
+          : {}),
+      })
+      .eq('set_id', setId);
+  }
 
   const { entries, total } = fetchResult;
 
@@ -297,7 +306,7 @@ export async function syncContestSetFromHackerRank(
     ((currentAutoSyncStatus === 'PENDING' && lastUpload.status === 'PENDING_APPROVAL') ||
       (currentAutoSyncStatus === 'APPROVED' &&
         lastUpload.status === 'APPROVED' &&
-        compObj?.status === 'PUBLISHED'))
+        (compObj?.status === 'PUBLISHED' || valid.length === 0)))
   ) {
     return {
       success: true,

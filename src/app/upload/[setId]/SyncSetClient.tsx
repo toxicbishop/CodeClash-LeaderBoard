@@ -18,6 +18,7 @@ interface SyncSetClientProps {
 }
 
 const AUTO_SYNC_INTERVAL_MS = 5_000;
+const ERROR_RETRY_INTERVAL_MS = 10_000;
 const APPROVAL_POLL_INTERVAL_MS = 5_000;
 
 export default function SyncSetClient({
@@ -43,8 +44,10 @@ export default function SyncSetClient({
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
 
-  const autoSyncRef = useRef(initialAutoSyncStatus === 'APPROVED');
+  const autoSyncRef = useRef(false);
   const waitingApprovalRef = useRef(false);
+  const inFlightRef = useRef(false);
+  const cycleIdRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const runSyncCycleRef = useRef<() => Promise<void>>(async () => {});
 
@@ -65,6 +68,7 @@ export default function SyncSetClient({
   }, [inchargeName]);
 
   const clearTimer = useCallback(() => {
+    cycleIdRef.current += 1;
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -72,19 +76,29 @@ export default function SyncSetClient({
   }, []);
 
   const runSyncCycle = useCallback(async () => {
-    if (!autoSyncRef.current) return;
+    if (!autoSyncRef.current || inFlightRef.current) return;
 
+    const myCycle = cycleIdRef.current;
+    inFlightRef.current = true;
     setIsSyncingNow(true);
-    const activeCookie = cookieRef.current;
-    const res = await syncContestSetFromHackerRank(
-      setId,
-      slugRef.current,
-      activeCookie || undefined,
-      inchargeNameRef.current,
-    );
-    setIsSyncingNow(false);
 
-    if (!autoSyncRef.current) return;
+    const activeCookie = cookieRef.current;
+    let res: Awaited<ReturnType<typeof syncContestSetFromHackerRank>>;
+    try {
+      res = await syncContestSetFromHackerRank(
+        setId,
+        slugRef.current,
+        activeCookie || undefined,
+        inchargeNameRef.current,
+      );
+    } catch (err: unknown) {
+      res = { error: `Sync request failed: ${String(err)}` };
+    } finally {
+      inFlightRef.current = false;
+      setIsSyncingNow(false);
+    }
+
+    if (!autoSyncRef.current || cycleIdRef.current !== myCycle) return;
 
     if (res.rejected || res.autoSyncStatus === 'REJECTED') {
       autoSyncRef.current = false;
@@ -99,7 +113,9 @@ export default function SyncSetClient({
       return;
     }
 
+    let nextDelay = AUTO_SYNC_INTERVAL_MS;
     if (res.error) {
+      nextDelay = ERROR_RETRY_INTERVAL_MS;
       setMessage({ text: res.error, type: 'error' });
     } else {
       if (activeCookie.trim()) {
@@ -130,13 +146,15 @@ export default function SyncSetClient({
           : `Live Auto-Sync updated ${res.recordsCount} participants straight to the leaderboard!`,
         type: 'success',
       });
-      router.refresh();
+      if (!res.unchanged) {
+        router.refresh();
+      }
     }
 
-    if (autoSyncRef.current) {
+    if (autoSyncRef.current && cycleIdRef.current === myCycle) {
       timerRef.current = setTimeout(() => {
         void runSyncCycleRef.current();
-      }, AUTO_SYNC_INTERVAL_MS);
+      }, nextDelay);
     }
   }, [router, setId]);
 
@@ -144,18 +162,23 @@ export default function SyncSetClient({
     runSyncCycleRef.current = runSyncCycle;
   }, [runSyncCycle]);
 
-  // Auto-start sync loop on mount if already approved by Super Admin
+  // Stop loops cleanly only on unmount (or setId change)
   useEffect(() => {
-    if (initialAutoSyncStatus === 'APPROVED') {
-      autoSyncRef.current = true;
-      void runSyncCycle();
-    }
     return () => {
       autoSyncRef.current = false;
       waitingApprovalRef.current = false;
       clearTimer();
     };
-  }, [clearTimer, initialAutoSyncStatus, runSyncCycle]);
+  }, [clearTimer, setId]);
+
+  // Start sync loop if initially approved (without double-starting when already active)
+  useEffect(() => {
+    if (initialAutoSyncStatus === 'APPROVED' && !autoSyncRef.current) {
+      autoSyncRef.current = true;
+      setIsAutoSyncing(true);
+      void runSyncCycle();
+    }
+  }, [initialAutoSyncStatus, runSyncCycle]);
 
   // Poll every 5s while waiting for one-time Super Admin approval; auto-start loop once approved
   useEffect(() => {

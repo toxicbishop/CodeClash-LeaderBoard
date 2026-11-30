@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { syncContestSetFromHackerRank } from '@/app/upload/actions';
+import { resetRateLimitStore } from '@/lib/security/rate-limit';
 
 const { sessionClient, serviceClient, fetchHRMock, publishSnapshotMock } = vi.hoisted(() => ({
   sessionClient: vi.fn(),
@@ -41,13 +42,15 @@ vi.mock('next/navigation', () => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  resetRateLimitStore();
 });
 
 function setupLabSession(
   setRow: Record<string, unknown>,
   lastUpload: Record<string, unknown> | null = null,
+  fixedUserId?: string,
 ) {
-  const userId = crypto.randomUUID();
+  const userId = fixedUserId ?? crypto.randomUUID();
   const readProfile = {
     single: async () => ({
       data: {
@@ -349,5 +352,101 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
       auditAction: 'LEADERBOARD_AUTO_PUBLISHED',
       roundNumber: 2,
     });
+  });
+
+  it('skips redundant contest_sets and upload writes when an approved empty set is unchanged', async () => {
+    const setId = crypto.randomUUID();
+    const compId = crypto.randomUUID();
+    const sharedUserId = crypto.randomUUID();
+    const { contestSetsUpdate, uploadsInsert } = setupLabSession(
+      {
+        set_id: setId,
+        competition_id: compId,
+        set_name: 'Set A',
+        hackerrank_slug: 'ccfinal',
+        lab_incharge_name: 'Prof. Kumar',
+        assigned_lab_admin_id: sharedUserId,
+        auto_sync_status: 'APPROVED',
+        competitions: { status: 'NOT_STARTED' },
+      },
+      {
+        upload_version: 1,
+        status: 'APPROVED',
+        record_count: 0,
+        sync_metadata: { content_hash: '' },
+      },
+      sharedUserId,
+    );
+
+    fetchHRMock.mockResolvedValue({
+      entries: [],
+      total: 0,
+      slug: 'ccfinal',
+    });
+
+    const res = await syncContestSetFromHackerRank(setId, 'ccfinal', undefined, 'Prof. Kumar');
+    expect(res.success).toBe(true);
+    expect(res.unchanged).toBe(true);
+    expect(contestSetsUpdate).not.toHaveBeenCalled();
+    expect(uploadsInsert).not.toHaveBeenCalled();
+  });
+
+  it('isolates rate limiting per contest set so 5s multi-set sync does not block other sets', async () => {
+    const compId = crypto.randomUUID();
+    const sharedUserId = crypto.randomUUID();
+    const setAId = crypto.randomUUID();
+    const setBId = crypto.randomUUID();
+
+    fetchHRMock.mockResolvedValue({
+      entries: [],
+      total: 0,
+      slug: 'ccfinal',
+    });
+
+    for (let i = 0; i < 15; i++) {
+      setupLabSession(
+        {
+          set_id: setAId,
+          competition_id: compId,
+          set_name: 'Set A',
+          hackerrank_slug: 'ccfinal-a',
+          lab_incharge_name: 'Prof. Kumar',
+          assigned_lab_admin_id: sharedUserId,
+          auto_sync_status: 'APPROVED',
+          competitions: { status: 'PUBLISHED' },
+        },
+        {
+          upload_version: 1,
+          status: 'APPROVED',
+          record_count: 0,
+          sync_metadata: { content_hash: '' },
+        },
+        sharedUserId,
+      );
+      const resA = await syncContestSetFromHackerRank(setAId, 'ccfinal-a', undefined, 'Prof. Kumar');
+      expect(resA.success).toBe(true);
+    }
+
+    setupLabSession(
+      {
+        set_id: setBId,
+        competition_id: compId,
+        set_name: 'Set B',
+        hackerrank_slug: 'ccfinal-b',
+        lab_incharge_name: 'Prof. Kumar',
+        assigned_lab_admin_id: sharedUserId,
+        auto_sync_status: 'APPROVED',
+        competitions: { status: 'PUBLISHED' },
+      },
+      {
+        upload_version: 1,
+        status: 'APPROVED',
+        record_count: 0,
+        sync_metadata: { content_hash: '' },
+      },
+      sharedUserId,
+    );
+    const resB = await syncContestSetFromHackerRank(setBId, 'ccfinal-b', undefined, 'Prof. Kumar');
+    expect(resB.success).toBe(true);
   });
 });

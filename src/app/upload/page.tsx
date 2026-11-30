@@ -4,6 +4,8 @@ import EmptyStateIcon from '@/components/EmptyStateIcon';
 import { FatFooter } from '@/components/FatFooter';
 import { isValidUuid } from '@/lib/validation/uuid';
 import { LabAddSetForm } from './LabAddSetForm';
+import { DashboardAutoSync, type DashboardSyncSetItem } from './DashboardAutoSync';
+import type { AutoSyncStatus } from '@/types/database';
 import Link from 'next/link';
 
 export const instant = false;
@@ -127,6 +129,40 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
               defaultInchargeName={profile.name}
               existingSets={
                 (competition.contest_sets as { set_code: string; round_number?: number }[] | null) ?? []
+              }
+            />
+
+            {/* Automatic Multi-Set Sync Runner */}
+            <DashboardAutoSync
+              sets={
+                [
+                  ...((competition.contest_sets as {
+                    set_id: string;
+                    round_number?: number;
+                    set_name: string;
+                    set_code: string;
+                    hackerrank_slug: string;
+                    lab_incharge_name?: string | null;
+                    auto_sync_status?: string;
+                    uploads: { upload_id: string; status: string; upload_version: number }[];
+                  }[]) ?? []),
+                ]
+                  .sort((a, b) => (a.round_number ?? 1) - (b.round_number ?? 1) || a.set_code.localeCompare(b.set_code))
+                  .map((s): DashboardSyncSetItem => {
+                    const latestUpload = [...(s.uploads ?? [])].sort(
+                      (a, b) => b.upload_version - a.upload_version,
+                    )[0];
+                    return {
+                      set_id: s.set_id,
+                      round_number: s.round_number ?? 1,
+                      set_name: s.set_name,
+                      set_code: s.set_code,
+                      hackerrank_slug: s.hackerrank_slug,
+                      lab_incharge_name: s.lab_incharge_name ?? null,
+                      auto_sync_status: (s.auto_sync_status as AutoSyncStatus | undefined) ?? 'PENDING',
+                      latest_upload_status: latestUpload?.status ?? null,
+                    };
+                  })
               }
             />
 
