@@ -165,7 +165,10 @@ sequenceDiagram
 * Monitoring access is strictly read-only; attempts to modify data are blocked at the backend API layer.
 
 ### 12. Post-Publication Corrections & Versioning
-* If a post-publication correction is mandated (e.g. retroactive disqualification of an illicit submission):
+
+* To disqualify a contestant, a Super Admin opens the competition in **Admin → Competitions**, expands **Remove a participant**, enters the exact HackerRank handle and a private reason, and confirms the removal.
+* Each affected live round gets a new snapshot with corrected ranks, ties, and qualifying places. The exclusion applies to future syncs in this competition. Prior snapshots and uploaded scores remain available for audit.
+* For a score correction:
   * The Master Lab Admin uploads a revised set file or the auto-sync brings in updated data.
   * The file undergoes validation and Super Admin approval.
   * Re-running consolidation generates a new draft snapshot.

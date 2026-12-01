@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { updateTag } from 'next/cache';
 import {
   createCompetition,
   createContestSet,
@@ -13,6 +14,7 @@ import {
   rejectUpload,
   generateLeaderboard,
   publishLeaderboard,
+  removeLeaderboardParticipant,
   endLeaderboard,
 } from '@/app/admin/actions';
 
@@ -45,23 +47,22 @@ beforeEach(() => vi.resetAllMocks());
 function mockSession(role: string, status: string) {
   const readProfile = {
     single: async () => ({
-      name: 'Test User',
-      email: 'test@codeclash.com',
-      role,
-      account_status: status,
+      data: status === 'ACTIVE' ? { name: 'Test User', email: 'test@codeclash.com', role, account_status: status } : null,
     }),
   };
   const filterStatus = vi.fn().mockReturnValue(readProfile);
   const filterId = vi.fn().mockReturnValue({ eq: filterStatus });
   const select = vi.fn().mockReturnValue({ eq: filterId });
   const from = vi.fn().mockReturnValue({ select });
+  const rpc = vi.fn();
 
   sessionClient.mockResolvedValue({
     auth: { getUser: async () => ({ data: { user: { id: 'test-user-id' } } }) },
     from,
+    rpc,
   });
 
-  return { from, select, filterId, filterStatus };
+  return { from, select, filterId, filterStatus, rpc };
 }
 
 describe('Super Admin role protection', () => {
@@ -77,6 +78,7 @@ describe('Super Admin role protection', () => {
     await expect(rejectUpload('some-upload-id', 'test')).rejects.toThrow('FORBIDDEN:403');
     await expect(generateLeaderboard('comp-id')).rejects.toThrow('FORBIDDEN:403');
     await expect(publishLeaderboard('snap-id')).rejects.toThrow('FORBIDDEN:403');
+    await expect(removeLeaderboardParticipant('comp-id', 'alice', 'reviewed')).rejects.toThrow('FORBIDDEN:403');
     await expect(endLeaderboard('comp-id')).rejects.toThrow('FORBIDDEN:403');
     await expect(deleteCompetition('comp-id')).rejects.toThrow('FORBIDDEN:403');
     await expect(deleteUser('user-id')).rejects.toThrow('FORBIDDEN:403');
@@ -98,8 +100,33 @@ describe('Super Admin role protection', () => {
     });
 
     await expect(approveUpload('some-upload-id')).rejects.toThrow('UNAUTHORIZED:401');
+    await expect(removeLeaderboardParticipant('comp-id', 'alice', 'reviewed')).rejects.toThrow('UNAUTHORIZED:401');
     await expect(deleteCompetition('comp-id')).rejects.toThrow('UNAUTHORIZED:401');
     await expect(deleteContestSet('set-id')).rejects.toThrow('UNAUTHORIZED:401');
+  });
+});
+
+describe('Participant removal', () => {
+  it('requires an exact handle and a reason before submitting a decision', async () => {
+    const { rpc } = mockSession('SUPER_ADMIN', 'ACTIVE');
+    const comp = crypto.randomUUID();
+    expect((await removeLeaderboardParticipant(comp, ' ', 'Reviewed')).error).toContain('handle');
+    expect((await removeLeaderboardParticipant(comp, 'Alice', ' ')).error).toContain('reason');
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the public standings after a successful removal', async () => {
+    const { rpc } = mockSession('SUPER_ADMIN', 'ACTIVE');
+    const comp = crypto.randomUUID();
+    rpc.mockResolvedValueOnce({ error: { message: 'Handle not found' } });
+    expect((await removeLeaderboardParticipant(comp, 'Alice', 'Reviewed')).error).toBe('Handle not found');
+    expect(updateTag).not.toHaveBeenCalled();
+    rpc.mockResolvedValueOnce({ error: null });
+    expect(await removeLeaderboardParticipant(comp, ' Alice ', ' Reviewed ')).toEqual({ success: true });
+    expect(rpc).toHaveBeenLastCalledWith('remove_leaderboard_participant', {
+      p_competition: comp, p_handle: 'Alice', p_reason: 'Reviewed',
+    });
+    expect(updateTag).toHaveBeenCalledWith('leaderboard');
   });
 });
 

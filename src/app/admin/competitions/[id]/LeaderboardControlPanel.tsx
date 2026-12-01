@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { generateLeaderboard, publishLeaderboard, endLeaderboard } from '@/app/admin/actions';
+import { RemoveParticipantForm } from './RemoveParticipantForm';
 
 export interface Snapshot {
   snapshot_id: string;
@@ -182,6 +183,8 @@ export function LeaderboardControlPanel({
       </details>
 
       {/* Snapshots Table */}
+      <RemoveParticipantForm competitionId={competitionId} />
+
       {snapshots.length === 0 ? (
         <div className="text-center py-10 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 p-6">
           <p className="text-xs text-zinc-500">

@@ -655,55 +655,39 @@ export async function publishLeaderboard(snapshotId: string): Promise<ActionResp
 
   const adminClient = await createAdminClient();
 
-  const { data: snapshot, error: fetchError } = await adminClient
-    .from('leaderboard_snapshots')
-    .select('competition_id, round_number, version')
-    .eq('snapshot_id', snapshotId)
-    .single();
-
-  if (fetchError || !snapshot) return { error: 'Snapshot not found.' };
-
-  const targetRound = (snapshot as { round_number?: number | null }).round_number ?? 1;
-
-  // Mark previous snapshots of this competition round as SUPERSEDED
-  await adminClient
-    .from('leaderboard_snapshots')
-    .update({ status: 'SUPERSEDED' })
-    .eq('competition_id', snapshot.competition_id)
-    .eq('round_number', targetRound)
-    .neq('snapshot_id', snapshotId);
-
-  // Mark this snapshot as PUBLISHED
-  const now = new Date().toISOString();
-  const { error: pubError } = await adminClient
-    .from('leaderboard_snapshots')
-    .update({
-      status: 'PUBLISHED',
-      published_by: user.id,
-      published_at: now,
-    })
-    .eq('snapshot_id', snapshotId);
-
-  if (pubError) return { error: pubError.message };
-
-  // Update competition status to PUBLISHED
-  await adminClient
-    .from('competitions')
-    .update({ status: 'PUBLISHED' })
-    .eq('competition_id', snapshot.competition_id);
-
-  // Audit log
-  await adminClient.from('audit_logs').insert({
-    user_id: user.id,
-    action: 'LEADERBOARD_PUBLISHED',
-    entity_type: 'leaderboard_snapshot',
-    entity_id: snapshotId,
-    details: { competition_id: snapshot.competition_id, version: snapshot.version },
+  const { data: competitionId, error } = await adminClient.rpc('publish_ranked_snapshot', {
+    p_snapshot: snapshotId,
+    p_actor: user.id,
   });
+  if (error) return { error: error.message };
 
-  revalidatePath(`/admin/competitions/${snapshot.competition_id}`);
+  revalidatePath(`/admin/competitions/${competitionId}`);
   revalidatePath('/monitor');
   updateTag(LEADERBOARD_CACHE_TAG);
+  revalidatePath('/leaderboard');
+  return { success: true };
+}
+
+export async function removeLeaderboardParticipant(
+  competitionId: string,
+  handle: string,
+  reason: string,
+): Promise<ActionResponse> {
+  const { supabase } = await requireSuperAdmin();
+  if (!isValidUuid(competitionId)) return { error: 'Invalid competition ID.' };
+  if (typeof handle !== 'string' || !handle.trim() || handle.trim().length > 255) {
+    return { error: 'Enter a HackerRank handle of up to 255 characters.' };
+  }
+  if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 500) {
+    return { error: 'Enter a removal reason of up to 500 characters.' };
+  }
+  const { error } = await supabase.rpc('remove_leaderboard_participant', {
+    p_competition: competitionId, p_handle: handle.trim(), p_reason: reason.trim(),
+  });
+  if (error) return { error: error.message };
+  updateTag(LEADERBOARD_CACHE_TAG);
+  revalidatePath(`/admin/competitions/${competitionId}`);
+  revalidatePath('/monitor');
   revalidatePath('/leaderboard');
   return { success: true };
 }

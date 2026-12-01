@@ -36,7 +36,6 @@ export async function createCompetitionSnapshot(
     { data: competition, error: compError },
     { data: rules },
     { data: activeSets, error: setsError },
-    { data: lastSnap },
   ] = await Promise.all([
     adminClient
       .from('competitions')
@@ -53,13 +52,6 @@ export async function createCompetitionSnapshot(
       .select('set_id, round_number')
       .eq('competition_id', competitionId)
       .eq('is_active', true),
-    adminClient
-      .from('leaderboard_snapshots')
-      .select('version')
-      .eq('competition_id', competitionId)
-      .order('version', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
   ]);
 
   if (compError || !competition) {
@@ -191,104 +183,18 @@ export async function createCompetitionSnapshot(
     competition.top_k,
   );
 
-  let newVersion = (lastSnap?.version ?? 0) + 1;
-  const now = new Date().toISOString();
-  let snapshot: { snapshot_id: string } | null = null;
-  let snapError: { code?: string; message: string } | null = null;
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) {
-      const { data: latestSnap } = await adminClient
-        .from('leaderboard_snapshots')
-        .select('version')
-        .eq('competition_id', competitionId)
-        .order('version', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      newVersion = (latestSnap?.version ?? 0) + 1;
-    }
-
-    const insertRes = await adminClient
-      .from('leaderboard_snapshots')
-      .insert({
-        competition_id: competitionId,
-        round_number: targetRound,
-        version: newVersion,
-        generated_by: actorUserId,
-        ...(options.publishImmediately
-          ? {
-              status: 'PUBLISHED',
-              approved_by: actorUserId,
-              approved_at: now,
-              published_by: actorUserId,
-              published_at: now,
-            }
-          : {
-              status: 'DRAFT',
-            }),
-      })
-      .select('snapshot_id')
-      .single();
-
-    snapshot = insertRes.data;
-    snapError = insertRes.error;
-    if (snapshot && !snapError) break;
-    if (snapError?.code !== '23505') break;
-  }
-
-  if (snapError || !snapshot) {
-    return { error: `Failed to create snapshot: ${snapError?.message}` };
-  }
-
-  const entries = ranked.map((entry) => ({
-    snapshot_id: snapshot.snapshot_id,
-    participant_id: entry.participant_id,
-    set_id: entry.set_id,
-    overall_rank: entry.overall_rank,
-    total_score: entry.total_score,
-    problems_solved: entry.problems_solved,
-    penalty: entry.penalty,
-    qualification_status: entry.qualification_status,
-  }));
-
-  const { error: entryError } = await adminClient.from('leaderboard_entries').insert(entries);
-  if (entryError) {
-    return { error: `Failed to insert entries: ${entryError.message}` };
-  }
-
-  const postOps: PromiseLike<unknown>[] = [
-    adminClient.from('audit_logs').insert({
-      user_id: actorUserId,
-      action:
-        options.auditAction ??
-        (options.publishImmediately ? 'LEADERBOARD_AUTO_PUBLISHED' : 'LEADERBOARD_GENERATED'),
-      entity_type: 'leaderboard_snapshot',
-      entity_id: snapshot.snapshot_id,
-      details: {
-        competition_id: competitionId,
-        round_number: targetRound,
-        version: newVersion,
-        total_entries: entries.length,
-      },
-    }),
-  ];
-
-  if (options.publishImmediately) {
-    postOps.push(
-      adminClient
-        .from('leaderboard_snapshots')
-        .update({ status: 'SUPERSEDED' })
-        .eq('competition_id', competitionId)
-        .eq('round_number', targetRound)
-        .neq('snapshot_id', snapshot.snapshot_id),
-      adminClient
-        .from('competitions')
-        .update({ status: 'PUBLISHED' })
-        .eq('competition_id', competitionId),
-    );
-  }
-
-  await Promise.all(postOps);
+  const { data, error } = await adminClient.rpc('save_ranked_snapshot', {
+    p_competition: competitionId,
+    p_round: targetRound,
+    p_actor: actorUserId,
+    p_entries: ranked.map(({ participant_id, set_id, overall_rank, total_score, problems_solved, penalty }) => ({
+      participant_id, set_id, overall_rank, total_score, problems_solved, penalty,
+    })),
+    p_publish: options.publishImmediately,
+    p_audit_action: options.auditAction ??
+      (options.publishImmediately ? 'LEADERBOARD_AUTO_PUBLISHED' : 'LEADERBOARD_GENERATED'),
+  });
+  if (error) return { error: `Failed to create snapshot: ${error.message}` };
 
   revalidatePath(`/admin/competitions/${competitionId}`);
   revalidatePath('/monitor');
@@ -297,12 +203,5 @@ export async function createCompetitionSnapshot(
     revalidatePath('/leaderboard');
   }
 
-  return {
-    success: true,
-    data: {
-      snapshot_id: snapshot.snapshot_id,
-      version: newVersion,
-      total_entries: entries.length,
-    },
-  };
+  return { success: true, data };
 }

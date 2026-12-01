@@ -51,9 +51,12 @@ describe('createCompetitionSnapshot', () => {
       error: null,
     });
 
-    const entriesInsertSpy = vi.fn().mockResolvedValue({ error: null });
+    const saveSnapshot = vi.fn().mockResolvedValue({
+      data: { snapshot_id: snapshotId, version: 8, total_entries: 1 }, error: null,
+    });
 
     serviceClient.mockReturnValue({
+      rpc: saveSnapshot,
       from: vi.fn((table: string) => {
         if (table === 'competitions') {
           return {
@@ -113,37 +116,6 @@ describe('createCompetitionSnapshot', () => {
             }),
           };
         }
-        if (table === 'leaderboard_snapshots') {
-          return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                order: vi.fn().mockReturnValue({
-                  limit: vi.fn().mockReturnValue({
-                    maybeSingle: async () => ({ data: { version: 7 }, error: null }),
-                  }),
-                }),
-              }),
-            }),
-            insert: vi.fn().mockReturnValue({
-              select: vi.fn().mockReturnValue({
-                single: async () => ({ data: { snapshot_id: snapshotId }, error: null }),
-              }),
-            }),
-            update: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                eq: vi.fn().mockReturnValue({
-                  neq: vi.fn().mockResolvedValue({ error: null }),
-                }),
-              }),
-            }),
-          };
-        }
-        if (table === 'leaderboard_entries') {
-          return { insert: entriesInsertSpy };
-        }
-        if (table === 'audit_logs') {
-          return { insert: vi.fn().mockResolvedValue({ error: null }) };
-        }
         return {};
       }),
     });
@@ -158,7 +130,9 @@ describe('createCompetitionSnapshot', () => {
       total_entries: 1,
     });
     expect(participantsInSpy).toHaveBeenCalledWith('upload_id', [latestUploadId]);
-    expect(entriesInsertSpy).toHaveBeenCalledTimes(1);
+    expect(saveSnapshot).toHaveBeenCalledWith('save_ranked_snapshot', expect.objectContaining({
+      p_competition: compId, p_round: 1, p_actor: actorId, p_publish: true,
+    }));
   });
 
   it('scopes consolidation to target round and deduplicates same-round cross-set handles keeping smaller time_taken', async () => {
@@ -175,12 +149,12 @@ describe('createCompetitionSnapshot', () => {
     const pSlower = crypto.randomUUID();
     const pBob = crypto.randomUUID();
 
-    const entriesInsertSpy = vi.fn().mockResolvedValue({ error: null });
-    const snapshotRoundEqSpy = vi.fn().mockReturnValue({
-      neq: vi.fn().mockResolvedValue({ error: null }),
+    const saveSnapshot = vi.fn().mockResolvedValue({
+      data: { snapshot_id: snapshotId, version: 4, total_entries: 2 }, error: null,
     });
 
     serviceClient.mockReturnValue({
+      rpc: saveSnapshot,
       from: vi.fn((table: string) => {
         if (table === 'competitions') {
           return {
@@ -299,35 +273,6 @@ describe('createCompetitionSnapshot', () => {
             }),
           };
         }
-        if (table === 'leaderboard_snapshots') {
-          return {
-            select: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                order: vi.fn().mockReturnValue({
-                  limit: vi.fn().mockReturnValue({
-                    maybeSingle: async () => ({ data: { version: 3 }, error: null }),
-                  }),
-                }),
-              }),
-            }),
-            insert: vi.fn().mockReturnValue({
-              select: vi.fn().mockReturnValue({
-                single: async () => ({ data: { snapshot_id: snapshotId }, error: null }),
-              }),
-            }),
-            update: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                eq: snapshotRoundEqSpy,
-              }),
-            }),
-          };
-        }
-        if (table === 'leaderboard_entries') {
-          return { insert: entriesInsertSpy };
-        }
-        if (table === 'audit_logs') {
-          return { insert: vi.fn().mockResolvedValue({ error: null }) };
-        }
         return {};
       }),
     });
@@ -339,9 +284,9 @@ describe('createCompetitionSnapshot', () => {
 
     expect(res.success).toBe(true);
     expect(res.data?.total_entries).toBe(2);
-    expect(snapshotRoundEqSpy).toHaveBeenCalledWith('round_number', 2);
+    expect(saveSnapshot.mock.calls[0][1].p_round).toBe(2);
 
-    const insertedEntries = entriesInsertSpy.mock.calls[0][0] as Array<{
+    const insertedEntries = saveSnapshot.mock.calls[0][1].p_entries as Array<{
       participant_id: string;
       total_score: number;
       penalty: number | null;
