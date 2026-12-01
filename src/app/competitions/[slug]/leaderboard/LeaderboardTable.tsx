@@ -51,6 +51,7 @@ export function LeaderboardTable({
   const [autoRefresh, setAutoRefresh] = useState(!isDraft);
   const [rankDeltas, setRankDeltas] = useState<Map<string, number> | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const [pdfState, setPdfState] = useState<'idle' | 'exporting' | 'error'>('idle');
 
   useEffect(() => {
     if (!rankDeltas) return;
@@ -196,6 +197,19 @@ export function LeaderboardTable({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  }
+
+  async function handleExportPdf() {
+    setPdfState('exporting');
+    try {
+      const { exportLeaderboardPdf } = await import('@/lib/leaderboard/export-pdf');
+      await exportLeaderboardPdf({
+        competitionName, round: viewingRound, isDraft, topK, rows: filtered, total: entries.length,
+      });
+      setPdfState('idle');
+    } catch {
+      setPdfState('error');
+    }
   }
 
   function handlePrint() {
@@ -473,14 +487,9 @@ export function LeaderboardTable({
                     <h3 className={`font-semibold mt-5 truncate pr-12 ${slot.nameSizeClass}`}>
                       {slot.entry.participant_name}
                     </h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                        @{slot.entry.external_id}
-                      </p>
-                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 shrink-0">
-                        {slot.entry.set_code}
-                      </span>
-                    </div>
+                    <p className="mt-1 text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                      @{slot.entry.external_id}
+                    </p>
                   </div>
 
                   <div className={`relative z-10 mt-6 pt-4 border-t ${slot.dividerClass} flex justify-between items-baseline gap-2`}>
@@ -627,6 +636,18 @@ export function LeaderboardTable({
           </button>
 
           <button
+            onClick={handleExportPdf}
+            disabled={pdfState === 'exporting' || filtered.length === 0}
+            className="h-9 px-3 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default inline-flex items-center gap-1.5"
+            title="Download the displayed standings as a PDF"
+          >
+            <svg className="size-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M8 12h8M8 16h6" />
+            </svg>
+            {pdfState === 'exporting' ? 'Preparing PDF…' : 'Export PDF'}
+          </button>
+
+          <button
             onClick={handlePrint}
             className="h-9 px-3 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer hidden sm:inline-flex items-center gap-1.5"
             title="Print view"
@@ -638,6 +659,11 @@ export function LeaderboardTable({
             </svg>
             Print
           </button>
+          {pdfState === 'error' && (
+            <span role="alert" className="text-xs text-rose-700 dark:text-rose-300">
+              PDF download failed. Select Export PDF to retry.
+            </span>
+          )}
         </div>
       </div>
 
@@ -761,13 +787,8 @@ export function LeaderboardTable({
                           <div className={`font-medium truncate ${isProjectorMode ? 'text-white text-base' : 'text-zinc-900 dark:text-zinc-100'}`}>
                             {item.participant_name}
                           </div>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                              @{item.external_id}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 shrink-0">
-                              {item.set_code}
-                            </span>
+                          <div className="mt-0.5 text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
+                            @{item.external_id}
                           </div>
                         </div>
                       </td>
