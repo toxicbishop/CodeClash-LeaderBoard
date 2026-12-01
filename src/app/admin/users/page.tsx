@@ -34,7 +34,7 @@ export default async function AdminUsersPage() {
             </p>
           </div>
           <a href="/admin/users/new"
-            className="px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
+            className="px-3.5 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
             + Provision User
           </a>
         </div>
@@ -51,7 +51,7 @@ export default async function AdminUsersPage() {
           ) : (
             <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
               <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
-                <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
+                <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
                   <tr>
                     <th className="px-6 py-3.5">Name</th>
                     <th className="px-6 py-3.5">Email</th>

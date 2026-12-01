@@ -2,6 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { LoginForm } from './LoginForm';
 import { FatFooter } from '@/components/FatFooter';
+import { ThemeSelect } from '@/components/ThemeSelect';
 
 export const metadata = {
   title: 'Sign In | Code Clash Leaderboard',
@@ -13,10 +14,13 @@ export default function LoginPage() {
     <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
       <main className="atlas-login-layout flex-1">
         <section className="atlas-login-story" aria-labelledby="login-story-title">
-          <Link href="/" className="flex w-fit items-center gap-3 text-white">
-            <Image src="/logo.png" alt="" width={1536} height={550} sizes="134px" preload className="h-12 w-[134px] object-contain object-left" />
-            <span className="text-sm font-bold tracking-tight">Code Clash <span className="font-normal text-[#b8d2e8]">/ 2026</span></span>
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link href="/" className="flex w-fit items-center gap-3 text-white">
+              <Image src="/logo.png" alt="" width={1536} height={550} sizes="134px" preload className="h-12 w-[134px] object-contain object-left" />
+              <span className="text-sm font-bold tracking-tight">Code Clash <span className="font-normal text-[#b8d2e8]">/ 2026</span></span>
+            </Link>
+            <ThemeSelect />
+          </div>
 
           <div className="max-w-2xl py-12 sm:py-16">
             <h1 id="login-story-title" className="font-bold">One contest.<br />Every lab.<br /><span className="text-[#b8d2e8]">One clear ranking.</span></h1>

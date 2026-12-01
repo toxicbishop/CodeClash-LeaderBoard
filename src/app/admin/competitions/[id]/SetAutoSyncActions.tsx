@@ -67,7 +67,7 @@ export function SetAutoSyncActions({
               type="button"
               disabled={isPending}
               onClick={handleApprove}
-              className="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-50 transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-emerald-600 hover:bg-emerald-500 atlas-primary text-white disabled:opacity-50 transition-colors cursor-pointer"
             >
               {isPending ? 'Approving...' : 'Approve & Auto-Sync'}
             </button>
@@ -75,7 +75,7 @@ export function SetAutoSyncActions({
               type="button"
               disabled={isPending}
               onClick={handleRejectOrCancel}
-              className="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-md border atlas-danger-outline border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 transition-colors cursor-pointer"
             >
               Reject
             </button>

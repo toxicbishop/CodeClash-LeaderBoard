@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import MobileDeviceBlocker from "@/components/MobileDeviceBlocker";
+import { restoreThemeScript } from "@/lib/theme";
 
 const sansFont = localFont({
   src: "../../public/fonts/archivo-latin.woff2",
@@ -67,7 +68,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full antialiased ${sansFont.variable} ${monoFont.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`h-full antialiased ${sansFont.variable} ${monoFont.variable}`}>
+      <head><script dangerouslySetInnerHTML={{ __html: restoreThemeScript }} /></head>
       <body className="min-h-full flex flex-col font-sans bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
         <MobileDeviceBlocker />
         {children}

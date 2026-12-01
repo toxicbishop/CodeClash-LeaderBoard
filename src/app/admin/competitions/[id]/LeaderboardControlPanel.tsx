@@ -124,7 +124,7 @@ export function LeaderboardControlPanel({
           <Link
             href={`/leaderboard?comp=${competitionSlug}`}
             target="_blank"
-            className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+            className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 atlas-primary text-white transition-colors"
           >
             Public leaderboard &rarr;
           </Link>
@@ -134,7 +134,7 @@ export function LeaderboardControlPanel({
               type="button"
               disabled={isPending}
               onClick={handleEndLeaderboard}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 transition-colors cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold rounded-lg border atlas-danger-outline border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 transition-colors cursor-pointer"
             >
               End leaderboard
             </button>
@@ -174,7 +174,7 @@ export function LeaderboardControlPanel({
             type="button"
             disabled={isPending || !hasApprovedUploads}
             onClick={handleGenerate}
-            className="px-4 py-2 text-xs font-medium rounded-lg text-white bg-zinc-800 hover:bg-zinc-700 dark:bg-zinc-700 dark:hover:bg-zinc-600 disabled:opacity-50 transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-zinc-800 hover:bg-zinc-700 dark:bg-zinc-700 dark:hover:bg-zinc-600 disabled:opacity-50 transition-colors cursor-pointer"
             title={!hasApprovedUploads ? 'At least one set upload must be APPROVED before generating' : ''}
           >
             {isPending ? 'Processing...' : 'Generate manual snapshot'}
@@ -194,7 +194,7 @@ export function LeaderboardControlPanel({
       ) : (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
           <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
-            <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
+            <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
               <tr>
                 <th className="px-6 py-3.5">Version</th>
                 <th className="px-6 py-3.5">Round</th>
@@ -221,9 +221,9 @@ export function LeaderboardControlPanel({
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${
                           isPublished
-                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                            ? 'atlas-positive bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
                             : isDraft
-                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
+                            ? 'atlas-review bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
                             : 'bg-zinc-500/10 text-zinc-500 border-zinc-500/20'
                         }`}
                       >
@@ -250,7 +250,7 @@ export function LeaderboardControlPanel({
                           type="button"
                           disabled={isPending}
                           onClick={() => handlePublish(snap.snapshot_id, snap.version)}
-                          className="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded bg-emerald-600 hover:bg-emerald-500 text-white transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center px-2.5 py-1 text-xs font-bold rounded bg-emerald-600 hover:bg-emerald-500 atlas-primary text-white transition-colors cursor-pointer disabled:opacity-50"
                         >
                           Publish Live →
                         </button>

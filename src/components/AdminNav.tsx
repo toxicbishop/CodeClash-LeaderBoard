@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { logout } from '@/app/login/actions';
+import { ThemeSelect } from './ThemeSelect';
 
 interface AdminNavProps {
   currentPath?: string;
@@ -21,7 +22,7 @@ export function AdminNav({ currentPath, adminName }: AdminNavProps) {
           <Image src="/logo.png" alt="" width={1536} height={550} sizes="100px" preload className="h-9 w-[100px] object-contain object-left" />
           <span>
             <span className="block text-sm font-bold tracking-tight">Code Clash</span>
-            <span className="block text-[11px] text-[#b8d2e8]">Competition admin</span>
+            <span className="block atlas-nav-label text-[11px] text-[#b8d2e8]">Competition admin</span>
           </span>
         </Link>
 
@@ -42,7 +43,8 @@ export function AdminNav({ currentPath, adminName }: AdminNavProps) {
         </nav>
 
         <div className="flex items-center gap-3 border-t border-[#304a62] pt-3 sm:border-0 sm:pt-0">
-          {adminName && <span className="max-w-40 truncate text-xs text-[#d4e0e9]">{adminName}</span>}
+          {adminName && <span className="atlas-nav-label max-w-40 truncate text-xs text-[#d4e0e9]">{adminName}</span>}
+          <ThemeSelect />
           <form action={logout}>
             <button type="submit" className="rounded-md border border-[#49647d] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203a54]">
               Sign out

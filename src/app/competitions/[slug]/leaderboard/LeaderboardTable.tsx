@@ -217,7 +217,7 @@ export function LeaderboardTable({
   }
 
   return (
-    <div className={`space-y-8 ${isProjectorMode ? 'projector-mode fixed inset-0 z-50 overflow-y-auto bg-black text-white p-8' : ''}`}>
+    <div className={`space-y-8 ${isProjectorMode ? 'projector-mode fixed inset-0 z-50 overflow-y-auto bg-black text-white p-8' : 'atlas-standings'}`}>
       {/* Projector Header Bar */}
       {isProjectorMode && (
         <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-zinc-800">
@@ -293,7 +293,7 @@ export function LeaderboardTable({
                     isSelected
                       ? isProjectorMode
                         ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                        : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                        : 'atlas-positive bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                       : isProjectorMode
                       ? 'border-emerald-500/30 bg-zinc-900 text-emerald-400 hover:bg-emerald-500/10'
                       : 'border-emerald-500/25 bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/5'
@@ -329,12 +329,12 @@ export function LeaderboardTable({
 
       {/* Boundary Tie Warning Banner */}
       {hasBoundaryTies && (
-        <div className="p-4 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs flex items-center justify-between">
+        <div className="atlas-review p-4 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="font-medium">Boundary review active:</span>
             <span>Contestants share identical scores at the Top-{topK} cutoff threshold.</span>
           </div>
-          <span className="text-xs font-mono bg-rose-500/20 px-2 py-1 rounded">
+          <span className="atlas-review text-xs font-mono bg-rose-500/20 px-2 py-1 rounded">
             Review required
           </span>
         </div>
@@ -366,7 +366,7 @@ export function LeaderboardTable({
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             Leading Score
           </div>
-          <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+          <div className="mt-1 text-xl font-semibold font-mono atlas-podium-score tabular-nums text-amber-600 dark:text-amber-400">
             {leadingScore}
           </div>
         </div>
@@ -493,7 +493,7 @@ export function LeaderboardTable({
                   </div>
 
                   <div className={`relative z-10 mt-6 pt-4 border-t ${slot.dividerClass} flex justify-between items-baseline gap-2`}>
-                    <div className={`${slot.scoreSizeClass} font-semibold tabular-nums font-mono ${slot.accentClass}`}>
+                    <div className={`atlas-podium-score ${slot.scoreSizeClass} font-semibold tabular-nums font-mono ${slot.accentClass}`}>
                       {slot.entry.total_score}
                     </div>
                     <div className="text-right text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
@@ -553,14 +553,15 @@ export function LeaderboardTable({
         {/* View Toggles & Actions */}
         <div className="flex flex-wrap items-center gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-zinc-100 dark:border-zinc-800">
           {/* Segmented Filter */}
-          <div className={`inline-flex rounded-lg border p-0.5 ${
+          <div className={`compact-button-group inline-flex ${
             isProjectorMode
               ? 'border-zinc-700 bg-zinc-950'
               : 'border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60'
           }`}>
             <button
+              aria-pressed={statusFilter === 'ALL'}
               onClick={() => setStatusFilter('ALL')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 statusFilter === 'ALL'
                   ? isProjectorMode
                     ? 'bg-zinc-800 text-white'
@@ -571,10 +572,11 @@ export function LeaderboardTable({
               All
             </button>
             <button
+              aria-pressed={statusFilter === 'QUALIFIED'}
               onClick={() => setStatusFilter(statusFilter === 'QUALIFIED' ? 'ALL' : 'QUALIFIED')}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                 statusFilter === 'QUALIFIED'
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  ? 'atlas-positive bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
@@ -582,8 +584,9 @@ export function LeaderboardTable({
             </button>
             {hasBoundaryTies && (
               <button
+                aria-pressed={statusFilter === 'BOUNDARY'}
                 onClick={() => setStatusFilter(statusFilter === 'BOUNDARY' ? 'ALL' : 'BOUNDARY')}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                className={`atlas-review-filter px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                   statusFilter === 'BOUNDARY'
                     ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                     : 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
@@ -674,7 +677,7 @@ export function LeaderboardTable({
           : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
       }`}>
         <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left">
-          <thead className={isProjectorMode ? 'bg-zinc-900/95 text-xs font-medium text-zinc-400 sticky top-0 z-10' : 'bg-zinc-50/95 dark:bg-zinc-800/80 text-xs font-medium text-zinc-500 dark:text-zinc-400 backdrop-blur-xs'}>
+          <thead className={isProjectorMode ? 'bg-zinc-900/95 text-xs font-medium text-zinc-400 sticky top-0 z-10' : 'atlas-table-heading bg-zinc-50/95 dark:bg-zinc-800/80 text-xs font-medium text-zinc-500 dark:text-zinc-400 backdrop-blur-xs'}>
             <tr>
               <th className="px-6 py-3.5 w-24">Rank</th>
               <th className="px-6 py-3.5">Contestant</th>
@@ -724,7 +727,7 @@ export function LeaderboardTable({
                       </tr>
                     )}
                     <tr
-                      className={`transition-colors ${movementClass} ${
+                      className={`atlas-standings-row transition-colors ${movementClass} ${
                         isBoundary
                           ? 'bg-rose-500/5 hover:bg-rose-500/10'
                           : isQualified
@@ -740,25 +743,25 @@ export function LeaderboardTable({
                       <td className="px-6 py-4 font-mono font-medium">
                         <div className="inline-flex items-center gap-1.5">
                           {item.overall_rank === 1 ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                            <span className="inline-flex items-center px-2 py-1 atlas-rank rounded-md text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                               {isTied ? '=1' : '1'}
                             </span>
                           ) : item.overall_rank === 2 ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-semibold bg-slate-500/10 text-slate-700 dark:text-slate-200 border border-slate-400/30">
+                            <span className="inline-flex items-center px-2 py-1 atlas-rank rounded-md text-xs font-semibold bg-slate-500/10 text-slate-700 dark:text-slate-200 border border-slate-400/30">
                               {isTied ? '=2' : '2'}
                             </span>
                           ) : item.overall_rank === 3 ? (
-                            <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25">
+                            <span className="inline-flex items-center px-2 py-1 atlas-rank rounded-md text-xs font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25">
                               {isTied ? '=3' : '3'}
                             </span>
                           ) : (
-                            <span className="text-zinc-500 dark:text-zinc-400 font-mono text-xs tabular-nums">
+                            <span className="atlas-rank text-zinc-500 dark:text-zinc-400 font-mono text-xs tabular-nums">
                               {isTied ? `=${item.overall_rank}` : `#${item.overall_rank}`}
                             </span>
                           )}
                           {rankDelta > 0 && (
                             <span
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                              className="atlas-movement inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
                               title={`Climbed ${rankDelta} position(s)`}
                             >
                               <svg className="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -769,7 +772,7 @@ export function LeaderboardTable({
                           )}
                           {rankDelta < 0 && (
                             <span
-                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
+                              className="atlas-movement inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
                               title={`Dropped ${Math.abs(rankDelta)} position(s)`}
                             >
                               <svg className="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -808,11 +811,11 @@ export function LeaderboardTable({
                       {/* Status */}
                       <td className="px-6 py-4 text-center">
                         {isBoundary ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                          <span className="inline-flex items-center px-2 py-1 rounded-md atlas-review text-xs font-medium bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
                             Boundary tie
                           </span>
                         ) : isQualified ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <span className="inline-flex items-center px-2 py-1 rounded-md atlas-positive text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
                             Top {topK} qualified
                           </span>
                         ) : (

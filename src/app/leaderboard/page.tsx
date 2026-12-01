@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ThemeSelect } from '@/components/ThemeSelect';
 import { connection } from 'next/server';
 import { LeaderboardTable } from '@/app/competitions/[slug]/leaderboard/LeaderboardTable';
 import { WaitForStandings } from './live-updates';
@@ -43,10 +44,11 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
   if (data.status === 'NOT_FOUND_FOR_SLUG') {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 flex flex-col justify-between">
-        <header className="atlas-public-header border-b h-16 flex items-center px-4 sm:px-8">
+        <header className="atlas-public-header border-b h-16 flex items-center justify-between px-4 sm:px-8">
           <Link href="/" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400">
             Code Clash
           </Link>
+          <ThemeSelect />
         </header>
 
         <main className="max-w-md mx-auto p-8 text-center">
@@ -72,10 +74,11 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
   if (data.status === 'NO_ACTIVE_COMPETITION' || !data.competition) {
     return (
       <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 flex flex-col justify-between">
-        <header className="atlas-public-header border-b h-16 flex items-center px-4 sm:px-8">
+        <header className="atlas-public-header border-b h-16 flex items-center justify-between px-4 sm:px-8">
           <Link href="/" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-400">
             Code Clash
           </Link>
+          <ThemeSelect />
         </header>
 
         <main className="max-w-md mx-auto p-8 text-center">
@@ -107,7 +110,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
       {/* Clean Header */}
       <header className="atlas-public-header sticky top-0 z-30 border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 sm:min-h-16">
             <div className="flex items-center gap-3">
               <Link
                 href="/"
@@ -116,22 +119,25 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                 Code Clash
               </Link>
               <span className="text-zinc-300 dark:text-zinc-700">/</span>
-              <span className="text-sm text-zinc-600 dark:text-zinc-400 truncate max-w-xs sm:max-w-md">
+              <span className="atlas-nav-label text-sm text-zinc-600 dark:text-zinc-400 truncate max-w-xs sm:max-w-md">
                 Official Leaderboard
               </span>
             </div>
 
-            {data.viewingRound === data.currentRound ? (
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                <span className="size-2 rounded-sm bg-emerald-600 animate-pulse" />
-                <span>Current Leaderboard (Round {data.currentRound})</span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                <span className="size-2 rounded-sm bg-zinc-400" />
-                <span>Round {data.viewingRound} (Completed)</span>
-              </div>
-            )}
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+              {data.viewingRound === data.currentRound ? (
+                <div className="atlas-live-label flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="size-2 rounded-sm bg-emerald-600 animate-pulse" />
+                  <span>Current Leaderboard (Round {data.currentRound})</span>
+                </div>
+              ) : (
+                <div className="atlas-nav-label flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  <span className="size-2 rounded-sm bg-zinc-400" />
+                  <span>Round {data.viewingRound} (Completed)</span>
+                </div>
+              )}
+              <ThemeSelect />
+            </div>
           </div>
         </div>
       </header>
@@ -163,7 +169,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                   day: 'numeric',
                 })}
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg atlas-positive border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-medium">
                 <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
                   <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />

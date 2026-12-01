@@ -26,7 +26,7 @@ export default async function AdminCompetitionsPage() {
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Configure contests and their HackerRank contest sets.</p>
           </div>
           <Link href="/admin/competitions/new"
-            className="px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
+            className="px-3.5 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
             + New Competition
           </Link>
         </div>
@@ -54,10 +54,10 @@ export default async function AdminCompetitionsPage() {
                     : `${roundNumbers.length} rounds (${roundNumbers.map((r) => `R${r}`).join(', ')})`;
                 return (
                   <div key={comp.competition_id}
-                    className="flex flex-col justify-between rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm hover:border-indigo-500/50 transition-colors">
+                    className="flex flex-col justify-between rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
                     <div>
                       <div className="flex justify-between items-start">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                        <span data-status={comp.status} className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                           comp.status === 'PUBLISHED'        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' :
                           comp.status === 'APPROVED'         ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' :
                           comp.status === 'READY_FOR_REVIEW' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' :
@@ -86,7 +86,7 @@ export default async function AdminCompetitionsPage() {
                         </div>
                         <div className="flex justify-between">
                           <span>Contest Sets:</span>
-                          <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                          <span className="font-semibold text-zinc-900 dark:text-indigo-400">
                             {uniqueSetCodes.length} {uniqueSetCodes.length === 1 ? 'set' : 'sets'} ({uniqueSetCodes.join(', ') || '—'})
                           </span>
                         </div>
@@ -95,8 +95,10 @@ export default async function AdminCompetitionsPage() {
 
                     <div className="mt-6 pt-4 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-3">
                       <Link href={`/admin/competitions/${comp.competition_id}`} prefetch={false}
-                        className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                        Manage Sets & Approvals →
+                        className={comp.status === 'READY_FOR_REVIEW'
+                          ? 'atlas-primary rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500'
+                          : 'text-xs font-semibold text-zinc-700 dark:text-indigo-400 hover:underline'}>
+                        {comp.status === 'READY_FOR_REVIEW' ? 'Review submissions' : 'Manage sets & approvals'} →
                       </Link>
                       <DeleteCompetitionButton
                         competitionId={comp.competition_id}

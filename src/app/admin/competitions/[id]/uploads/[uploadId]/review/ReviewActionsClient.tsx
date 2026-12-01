@@ -62,14 +62,14 @@ export default function ReviewActionsClient({
             <button
               onClick={() => setIsRejecting(true)}
               disabled={isLoading}
-              className="px-3.5 py-2 text-xs font-semibold rounded-lg text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-900/40 border border-red-200 dark:border-red-800 transition-colors"
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-950/30 dark:hover:bg-red-900/40 border atlas-danger-outline border-red-200 dark:border-red-800 transition-colors"
             >
               Reject with Feedback
             </button>
             <button
               onClick={handleApprove}
               disabled={isLoading || currentStatus === 'APPROVED'}
-              className="px-4 py-2 text-xs font-semibold rounded-lg text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition-colors shadow-sm"
+              className="px-4 py-2 text-xs font-semibold rounded-lg atlas-primary text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition-colors shadow-sm"
             >
               {isLoading ? 'Processing...' : 'Approve upload'}
             </button>
@@ -94,7 +94,7 @@ export default function ReviewActionsClient({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="px-3 py-1 text-xs font-semibold rounded-md text-white bg-red-600 hover:bg-red-500"
+                className="px-3 py-1 text-xs font-semibold rounded-md atlas-danger-confirm text-white bg-red-600 hover:bg-red-500"
               >
                 Confirm Rejection
               </button>

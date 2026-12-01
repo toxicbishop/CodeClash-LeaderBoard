@@ -212,7 +212,7 @@ export function NewContestSetForm({
         <button
           type="submit"
           disabled={isPending}
-          className="px-4 py-2 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+          className="px-4 py-2 text-xs font-semibold rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
         >
           {isPending
             ? 'Adding...'

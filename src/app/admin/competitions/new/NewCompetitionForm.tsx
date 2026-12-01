@@ -94,7 +94,7 @@ export function NewCompetitionForm({ defaultDate }: { defaultDate: string }) {
         <button
           type="submit"
           disabled={isPending}
-          className="px-4 py-2 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+          className="px-4 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
         >
           {isPending ? 'Creating...' : 'Create Competition'}
         </button>

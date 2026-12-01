@@ -54,7 +54,7 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
           <span>No Master Lab Admin accounts exist yet. Provision one to assign a name.</span>
           <Link
             href="/admin/users/new"
-            className="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium hover:bg-indigo-500 transition-colors self-start sm:self-auto"
+            className="px-3 py-1.5 rounded-lg bg-indigo-600 atlas-primary text-white font-medium hover:bg-indigo-500 transition-colors self-start sm:self-auto"
           >
             Provision Lab Admin
           </Link>
@@ -127,7 +127,7 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
               >
                 {isPending ? 'Saving...' : 'Assign Name'}
               </button>

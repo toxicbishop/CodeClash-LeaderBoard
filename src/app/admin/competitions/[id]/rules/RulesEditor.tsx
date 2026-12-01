@@ -203,12 +203,12 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
                 </button>
 
                 {/* Reorder Buttons */}
-                <div className="flex items-center space-x-1 border border-zinc-200 dark:border-zinc-700 rounded-lg p-0.5">
+                <div className="compact-button-group flex items-center space-x-1 border-zinc-200 dark:border-zinc-700">
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveUp(idx)}
-                    className="px-2 py-0.5 rounded text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+                    className="px-2 py-0.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
                     title="Move up in priority"
                   >
                     ▲
@@ -217,7 +217,7 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
                     type="button"
                     disabled={idx === rules.length - 1}
                     onClick={() => moveDown(idx)}
-                    className="px-2 py-0.5 rounded text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+                    className="px-2 py-0.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
                     title="Move down in priority"
                   >
                     ▼
@@ -241,7 +241,7 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
           type="button"
           disabled={isPending}
           onClick={handleSave}
-          className="px-5 py-2 text-xs font-bold rounded-xl text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+          className="px-5 py-2 text-xs font-bold rounded-xl atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
         >
           {isPending ? 'Saving...' : 'Save & Approve Rules'}
         </button>

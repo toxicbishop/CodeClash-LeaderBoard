@@ -91,7 +91,7 @@ export default async function NewUserPage() {
               </Link>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm"
+                className="px-4 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm"
               >
                 Provision Account
               </button>

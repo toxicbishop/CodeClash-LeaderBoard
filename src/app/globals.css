@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/* An explicit selection wins. With no selection, CSS tracks the device live. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) { @slot; }
+  }
+}
+
+@custom-variant light {
+  &:where([data-theme="light"], [data-theme="light"] *) { @slot; }
+  @media (prefers-color-scheme: light) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) { @slot; }
+  }
+}
+
 @theme {
   --color-zinc-50: var(--atlas-paper);
   --color-zinc-100: var(--atlas-blue-wash);
@@ -48,17 +63,16 @@
   --font-mono: var(--font-data), Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     color-scheme: dark;
     --background: var(--atlas-night);
     --foreground: var(--atlas-paper);
     --surface: var(--atlas-navy);
     --border: #36516b;
+    :is(.text-zinc-400, [class~="dark:text-zinc-400"]) { color: var(--atlas-blue); }
+    :is(.text-zinc-500, [class~="dark:text-zinc-500"]) { color: #b8d2e8; }
   }
-
-  :is(.text-zinc-400, [class~="dark:text-zinc-400"]) { color: var(--atlas-blue); }
-  :is(.text-zinc-500, [class~="dark:text-zinc-500"]) { color: #b8d2e8; }
 }
 
 * {
@@ -104,6 +118,20 @@ button, input, select, textarea {
 
 a {
   text-underline-offset: 0.2em;
+}
+
+/* Compact groups with equal padding of 11px or less. Measure to the button's outer edge. */
+.compact-button-group {
+  --group-radius: var(--radius-lg);
+  --group-padding: calc(var(--spacing) * 0.5);
+  --group-border: 1px;
+  border-radius: var(--group-radius);
+  border-width: var(--group-border);
+  padding: var(--group-padding);
+}
+
+.compact-button-group > button {
+  border-radius: max(0px, calc(var(--group-radius) - var(--group-padding) - var(--group-border)));
 }
 
 .atlas-admin-header {
@@ -167,6 +195,51 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 .atlas-leaderboard-hero h1 { max-width: 18ch; }
 .atlas-leaderboard-hero [data-qualifier] { border-color: #e44d2e; }
 
+@media screen {
+  :where(:root) {
+    @variant light {
+      --atlas-action: #b6351e;
+      --atlas-action-hover: #952c19;
+      --atlas-positive: #166045;
+      --atlas-positive-wash: #e4f3eb;
+      --atlas-review: #794600;
+      --atlas-review-wash: #fff1cc;
+      --atlas-danger: #b42318;
+      :is(.atlas-admin-header, .atlas-public-header) .atlas-nav-label,
+      .atlas-admin-header nav a:not([aria-current]) { color: #d4e3ef; }
+      .atlas-public-header .atlas-live-label { color: #a4e5c4; }
+      .atlas-public-header .atlas-live-label > span:first-child { background: currentColor; }
+      :is(.atlas-admin-header, .atlas-public-header) :focus-visible { outline-color: #d4e3ef; }
+
+      .atlas-primary { background: var(--atlas-action); color: white; }
+      .atlas-primary:hover:not(:disabled) { background: var(--atlas-action-hover); }
+      .atlas-primary:focus-visible, .atlas-danger-outline:focus-visible,
+      .atlas-danger-confirm:focus-visible { outline: 2px solid var(--atlas-navy); outline-offset: 2px; }
+      .atlas-primary:disabled { background: var(--atlas-blue-wash); color: var(--atlas-ink-soft); opacity: 1; cursor: not-allowed; }
+      .atlas-danger-outline { color: var(--atlas-danger); border-color: var(--atlas-danger); background: white; }
+      .atlas-danger-outline:hover:not(:disabled) { background: #fff1ef; }
+      .atlas-danger-confirm { color: white; background: var(--atlas-danger); }
+      .atlas-danger-confirm:hover:not(:disabled) { background: #8f1c13; }
+
+      .atlas-positive:not(.projector-mode *), [data-status="PUBLISHED"] {
+        color: var(--atlas-positive); background: var(--atlas-positive-wash); border-color: #b5d9c7;
+      }
+      .atlas-review:not(.projector-mode *), [data-status="READY_FOR_REVIEW"] {
+        color: var(--atlas-review); background: var(--atlas-review-wash); border-color: #e6cc91;
+      }
+      .atlas-standings .atlas-review-filter { color: var(--atlas-review); }
+      .atlas-standings .atlas-review-filter:is(:hover, [aria-pressed="true"]) { background: var(--atlas-review-wash); }
+      .atlas-standings .atlas-standings-row { background: white; }
+      .atlas-standings .atlas-standings-row:hover { background: var(--atlas-blue-wash); }
+      .atlas-standings .atlas-rank, .atlas-standings .atlas-podium-score { color: var(--atlas-navy); }
+      .atlas-standings .atlas-rank { background: transparent; border-color: transparent; font-weight: 600; }
+      .atlas-standings .atlas-movement { color: var(--atlas-ink-soft); background: var(--atlas-blue-wash); border-color: var(--atlas-line); }
+      .atlas-standings { --rank-flash: var(--atlas-blue-wash); --rank-fade: var(--atlas-paper); }
+      .atlas-table-heading { background: var(--atlas-blue-wash); color: var(--atlas-ink-soft); }
+    }
+  }
+}
+
 .atlas-login-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
@@ -184,13 +257,15 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 .atlas-login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; color: var(--atlas-navy); background: var(--atlas-paper); color-scheme: light; }
 .atlas-login-panel .login-form { color-scheme: light; }
 
-@media (prefers-color-scheme: dark) {
-  .atlas-login-panel [class~="dark:text-zinc-50"],
-  .atlas-login-panel [class~="dark:text-zinc-100"] { color: var(--atlas-navy); }
-  .atlas-login-panel :is(.text-zinc-400, .text-zinc-500, [class~="dark:text-zinc-400"], [class~="dark:text-zinc-500"]) { color: var(--atlas-muted-strong); }
-  .atlas-login-panel [class~="dark:bg-zinc-900"] { background-color: #fff; }
-  .atlas-login-panel [class~="dark:border-zinc-800"] { border-color: var(--atlas-line); }
-  .atlas-login-panel [class~="dark:text-red-400"] { color: #b42318; }
+:where(:root) {
+  @variant dark {
+    .atlas-login-panel [class~="dark:text-zinc-50"],
+    .atlas-login-panel [class~="dark:text-zinc-100"] { color: var(--atlas-navy); }
+    .atlas-login-panel :is(.text-zinc-400, .text-zinc-500, [class~="dark:text-zinc-400"], [class~="dark:text-zinc-500"]) { color: var(--atlas-muted-strong); }
+    .atlas-login-panel [class~="dark:bg-zinc-900"] { background-color: #fff; }
+    .atlas-login-panel [class~="dark:border-zinc-800"] { border-color: var(--atlas-line); }
+    .atlas-login-panel [class~="dark:text-red-400"] { color: #b42318; }
+  }
 }
 
 @media (max-width: 960px) {
@@ -210,10 +285,6 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
   .atlas-login-story { min-height: 17rem; padding: 2rem 1.5rem; }
   .atlas-login-story h1 { font-size: clamp(2.5rem, 12vw, 4.25rem); }
   .atlas-login-panel { padding: 2.5rem 1rem; }
-}
-
-.login-form {
-  color-scheme: light dark;
 }
 
 /* Paint over the browser's autofill background using the sign-in field palette. */
@@ -278,11 +349,11 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 @keyframes rank-climb {
   0% {
     transform: translateY(14px);
-    background-color: rgba(16, 185, 129, 0.22);
+    background-color: var(--rank-flash, rgba(16, 185, 129, 0.22));
   }
   40% {
     transform: translateY(0);
-    background-color: rgba(16, 185, 129, 0.14);
+    background-color: var(--rank-fade, rgba(16, 185, 129, 0.14));
   }
   100% {
     transform: translateY(0);
@@ -293,11 +364,11 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 @keyframes rank-drop {
   0% {
     transform: translateY(-14px);
-    background-color: rgba(244, 63, 94, 0.2);
+    background-color: var(--rank-flash, rgba(244, 63, 94, 0.2));
   }
   40% {
     transform: translateY(0);
-    background-color: rgba(244, 63, 94, 0.12);
+    background-color: var(--rank-fade, rgba(244, 63, 94, 0.12));
   }
   100% {
     transform: translateY(0);

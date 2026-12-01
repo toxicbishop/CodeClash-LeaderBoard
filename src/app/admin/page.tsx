@@ -71,7 +71,7 @@ export default async function AdminDashboardPage() {
               Provision user
             </Link>
             <Link href="/admin/competitions"
-              className="px-3.5 py-2 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
+              className="px-3.5 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
               Create competition
             </Link>
           </div>
@@ -201,7 +201,7 @@ export default async function AdminDashboardPage() {
           ) : (
             <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
               <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
-                <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400 tracking-wider">
+                <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400 tracking-wider">
                   <tr>
                     <th className="px-6 py-3.5">Name</th>
                     <th className="px-6 py-3.5">Contest Date</th>
@@ -222,7 +222,7 @@ export default async function AdminDashboardPage() {
                         {new Date(comp.contest_date).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                        <span data-status={comp.status} className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
                           comp.status === 'PUBLISHED'      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' :
                           comp.status === 'APPROVED'       ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' :
                           comp.status === 'READY_FOR_REVIEW' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' :

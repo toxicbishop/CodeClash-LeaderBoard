@@ -101,7 +101,7 @@ export default async function UploadReviewPage({ params }: PageProps) {
           ) : (
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-xs">
-                <thead className="bg-zinc-50 dark:bg-zinc-800/50 uppercase text-zinc-500 font-semibold tracking-wider">
+                <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 uppercase text-zinc-500 font-semibold tracking-wider">
                   <tr>
                     <th className="px-4 py-3">Hacker Username</th>
                     <th className="px-4 py-3">Total Score</th>

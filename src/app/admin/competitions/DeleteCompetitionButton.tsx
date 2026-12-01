@@ -48,7 +48,7 @@ export function DeleteCompetitionButton({
         type="button"
         disabled={isPending}
         onClick={handleDelete}
-        className="px-2.5 py-1 text-xs font-semibold rounded-md border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 transition-colors cursor-pointer"
+        className="px-2.5 py-1 text-xs font-semibold rounded-md border atlas-danger-outline border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 disabled:opacity-50 transition-colors cursor-pointer"
       >
         {isPending ? 'Deleting...' : 'Delete'}
       </button>

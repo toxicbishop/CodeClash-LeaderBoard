@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ThemeSelect } from '@/components/ThemeSelect';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { cookies } from 'next/headers';
@@ -45,7 +46,7 @@ export default async function LoginPage() {
   return (
     <div className="min-h-screen flex flex-col justify-between bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap gap-2 justify-between items-center">
           <div className="flex items-center gap-3">
             <span className="font-semibold text-sm text-zinc-900 dark:text-zinc-100">
               Code Clash 2026
@@ -56,12 +57,15 @@ export default async function LoginPage() {
             </span>
           </div>
 
-          <Link
-            href="/leaderboard"
-            className="text-xs font-medium px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-          >
-            Live leaderboard &rarr;
-          </Link>
+          <div className="ml-auto flex items-center gap-3">
+            <ThemeSelect />
+            <Link
+              href="/leaderboard"
+              className="text-xs font-medium px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            >
+              Live leaderboard &rarr;
+            </Link>
+          </div>
         </div>
       </header>
 

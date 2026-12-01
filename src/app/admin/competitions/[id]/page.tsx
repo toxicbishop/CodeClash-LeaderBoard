@@ -60,7 +60,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
         <div className="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              <span data-status={competition.status} className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
                 {competition.status.replace(/_/g, ' ')}
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 mt-2">
@@ -153,7 +153,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                 Sync Sets →
               </Link>
               <Link href={`/admin/competitions/${competitionId}/sets/new`}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
+                className="px-3 py-1.5 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
                 + Add Set
               </Link>
             </div>
@@ -170,7 +170,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
           ) : (
             <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
               <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
-                <thead className="bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
+                <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
                   <tr>
                     <th className="px-6 py-3.5">Set &amp; In-Charge</th>
                     <th className="px-6 py-3.5">HackerRank Slug</th>
@@ -198,11 +198,11 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
 
                     const badgeClass =
                       autoStatus === 'APPROVED'
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                        ? 'atlas-positive bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
                         : autoStatus === 'REJECTED'
                         ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
                         : hasPendingUpload
-                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
+                        ? 'atlas-review bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
                         : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20';
 
                     return (
