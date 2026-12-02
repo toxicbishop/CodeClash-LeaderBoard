@@ -37,12 +37,12 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
 
   const statusClass = (status: string) => {
     switch (status) {
-      case 'APPROVED':         return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-      case 'PENDING_APPROVAL': return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
-      case 'REJECTED':         return 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20';
-      case 'VALIDATION_FAILED':return 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20';
-      case 'SYNCING':          return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
-      default:                 return 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20';
+      case 'APPROVED':         return 'text-emerald-600 dark:text-emerald-400';
+      case 'PENDING_APPROVAL': return 'text-amber-600 dark:text-amber-400';
+      case 'REJECTED':         return 'text-red-600 dark:text-red-400';
+      case 'VALIDATION_FAILED':return 'text-orange-600 dark:text-orange-400';
+      case 'SYNCING':          return 'text-blue-600 dark:text-blue-400';
+      default:                 return 'text-zinc-600 dark:text-zinc-400';
     }
   };
 
@@ -53,9 +53,10 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16">
             <div className="flex items-center space-x-3">
-              <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                 Upload Portal
               </span>
+              <span className="text-zinc-300 dark:text-zinc-700">/</span>
               <span className="font-semibold text-zinc-900 dark:text-zinc-50">Code Clash 2026</span>
             </div>
             <div className="flex items-center space-x-4">
@@ -117,7 +118,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                     &nbsp;·&nbsp; Top-K: <span className="font-semibold text-indigo-600 dark:text-indigo-400">Top {competition.top_k}</span>
                   </p>
                 </div>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium border ${statusClass(competition.status)}`}>
+                <span className={`inline-flex items-center text-xs font-medium ${statusClass(competition.status)}`}>
                   {competition.status.replace(/_/g, ' ')}
                 </span>
               </div>
@@ -193,12 +194,12 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                         : 'NOT REQUESTED';
                     const autoStatusClass =
                       autoStatus === 'APPROVED'
-                        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                        ? 'text-emerald-600 dark:text-emerald-400'
                         : autoStatus === 'REJECTED'
-                        ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
+                        ? 'text-red-600 dark:text-red-400'
                         : latest
-                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
-                        : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20';
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-zinc-600 dark:text-zinc-400';
 
                     return (
                       <div key={set.set_id}
@@ -218,7 +219,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                               </p>
                             )}
                           </div>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${autoStatusClass}`}>
+                          <span className={`inline-flex items-center text-xs font-medium ${autoStatusClass}`}>
                             {autoStatusLabel}
                           </span>
                         </div>

@@ -167,7 +167,7 @@ export default function SyncSetClient({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {autoSyncStatus === 'REJECTED' && rejectionReason && (
-        <div className="p-3 rounded-lg border border-red-500/30 bg-red-500/10 text-xs text-red-600 dark:text-red-400">
+        <div className="border-l-2 border-red-500 pl-3 py-1 text-xs text-red-600 dark:text-red-400">
           <span className="font-bold">Cancelled / Rejected by Super Admin:</span> {rejectionReason}
           <span className="block mt-1 text-[11px] text-zinc-600 dark:text-zinc-300">
             Update your details below if needed and click Re-send Approval Request.
@@ -176,7 +176,7 @@ export default function SyncSetClient({
       )}
 
       {isWaitingApproval && autoSyncStatus === 'PENDING' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-amber-700 dark:text-amber-300">
           <div className="flex items-center gap-2 font-semibold">
             <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
             <span>Waiting for one-time Super Admin approval — Auto-Sync starts automatically once approved.</span>
@@ -192,7 +192,7 @@ export default function SyncSetClient({
       )}
 
       {isAutoSyncing && (
-        <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-emerald-700 dark:text-emerald-300">
           <div className="flex items-center gap-2 font-semibold">
             <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>
@@ -207,12 +207,12 @@ export default function SyncSetClient({
 
       {message && (
         <div
-          className={`p-3 text-xs rounded-lg border ${
+          className={`py-1 text-xs font-medium ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+              ? 'text-emerald-600 dark:text-emerald-400'
               : message.type === 'info'
-              ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20'
-              : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
+              ? 'text-indigo-600 dark:text-indigo-400'
+              : 'text-red-600 dark:text-red-400'
           }`}
         >
           {message.text}
@@ -262,7 +262,7 @@ export default function SyncSetClient({
             Private Contest Session Cookie (Optional)
           </label>
           {cookieSaved && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <span className="inline-flex items-center text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
               Saved server-side
             </span>
           )}

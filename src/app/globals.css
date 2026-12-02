@@ -400,10 +400,10 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
       .atlas-danger-confirm:hover:not(:disabled) { background: #8f1c13; }
 
       .atlas-positive:not(.projector-mode *), [data-status="PUBLISHED"] {
-        color: var(--atlas-positive); background: var(--atlas-positive-wash); border-color: #b5d9c7;
+        color: var(--atlas-positive);
       }
       .atlas-review:not(.projector-mode *), [data-status="READY_FOR_REVIEW"] {
-        color: var(--atlas-review); background: var(--atlas-review-wash); border-color: #e6cc91;
+        color: var(--atlas-review);
       }
       .atlas-standings .atlas-review-filter { color: var(--atlas-review); }
       .atlas-standings .atlas-review-filter:is(:hover, [aria-pressed="true"]) { background: var(--atlas-review-wash); }

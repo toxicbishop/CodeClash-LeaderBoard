@@ -67,15 +67,15 @@ export default async function AdminUsersPage() {
                       <td className="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">{u.name}</td>
                       <td className="px-6 py-4 font-mono text-xs text-zinc-600 dark:text-zinc-300">{u.email}</td>
                       <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                        <span className="inline-flex items-center text-xs font-medium text-indigo-600 dark:text-indigo-400">
                           {roleLabel[u.role] ?? u.role}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
+                        <span className={`inline-flex items-center text-xs font-medium ${
                           u.account_status === 'ACTIVE'
-                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-                            : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20'
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-zinc-600 dark:text-zinc-400'
                         }`}>
                           {u.account_status}
                         </span>

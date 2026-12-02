@@ -222,11 +222,11 @@ export default async function AdminDashboardPage() {
                         {new Date(comp.contest_date).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4">
-                        <span data-status={comp.status} className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${
-                          comp.status === 'PUBLISHED'      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' :
-                          comp.status === 'APPROVED'       ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20' :
-                          comp.status === 'READY_FOR_REVIEW' ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' :
-                          'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20'
+                        <span data-status={comp.status} className={`inline-flex items-center text-xs font-medium ${
+                          comp.status === 'PUBLISHED'      ? 'text-emerald-600 dark:text-emerald-400' :
+                          comp.status === 'APPROVED'       ? 'text-blue-600 dark:text-blue-400' :
+                          comp.status === 'READY_FOR_REVIEW' ? 'text-amber-600 dark:text-amber-400' :
+                          'text-zinc-600 dark:text-zinc-400'
                         }`}>
                           {comp.status.replace(/_/g, ' ')}
                         </span>

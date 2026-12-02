@@ -128,7 +128,7 @@ export default async function UploadReviewPage({ params }: PageProps) {
                         </td>
                         <td className="px-4 py-3">
                           {p.has_collision ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                            <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                               COLLISION
                             </span>
                           ) : (

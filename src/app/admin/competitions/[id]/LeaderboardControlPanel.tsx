@@ -94,16 +94,16 @@ export function LeaderboardControlPanel({
 
   return (
     <div className="space-y-6">
-      {/* Alert banners */}
+      {/* Alert messages */}
       {errorMsg && (
-        <div className="p-4 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs font-medium flex justify-between items-center">
+        <div className="border-l-2 border-rose-500 pl-3 py-1 text-rose-700 dark:text-rose-400 text-xs font-medium flex justify-between items-center">
           <span>{errorMsg}</span>
           <button onClick={() => setErrorMsg(null)} className="text-zinc-400 hover:text-zinc-600 text-xs">Dismiss</button>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium flex justify-between items-center">
+        <div className="border-l-2 border-emerald-500 pl-3 py-1 text-emerald-700 dark:text-emerald-400 text-xs font-medium flex justify-between items-center">
           <span>{successMsg}</span>
           <button onClick={() => setSuccessMsg(null)} className="text-zinc-400 hover:text-zinc-600 text-xs">Dismiss</button>
         </div>
@@ -219,12 +219,12 @@ export function LeaderboardControlPanel({
                     </td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${
+                        className={`inline-flex items-center text-xs font-semibold ${
                           isPublished
-                            ? 'atlas-positive bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                            ? 'atlas-positive text-emerald-700 dark:text-emerald-400'
                             : isDraft
-                            ? 'atlas-review bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30'
-                            : 'bg-zinc-500/10 text-zinc-500 border-zinc-500/20'
+                            ? 'atlas-review text-amber-700 dark:text-amber-400'
+                            : 'text-zinc-500'
                         }`}
                       >
                         {snap.status}

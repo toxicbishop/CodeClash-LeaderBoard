@@ -87,7 +87,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
   const errorEntries = sets.filter((set) => errors[set.set_id]);
 
   return (
-    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] dark:bg-emerald-950/20 p-4 shadow-sm space-y-3">
+    <div className="border-y border-border py-3 space-y-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-xs">
           <span
@@ -133,11 +133,11 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
       </div>
 
       {errorEntries.length > 0 && (
-        <div className="space-y-1.5 pt-2 border-t border-emerald-500/20">
+        <div className="space-y-1.5 pt-2 border-t border-border">
           {errorEntries.map((set) => (
             <div
               key={set.set_id}
-              className="text-[11px] text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-md px-3 py-1.5"
+              className="text-[11px] text-red-600 dark:text-red-400 border-l-2 border-red-500 pl-3 py-1"
             >
               <span className="font-semibold">
                 Round {set.round_number} · {set.set_name}:

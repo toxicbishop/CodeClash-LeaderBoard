@@ -61,7 +61,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
         <div className="mt-6 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <span data-status={competition.status} className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              <span data-status={competition.status} className="inline-flex items-center text-xs font-medium text-indigo-600 dark:text-indigo-400">
                 {competition.status.replace(/_/g, ' ')}
               </span>
               <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 mt-2">
@@ -199,12 +199,12 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
 
                     const badgeClass =
                       autoStatus === 'APPROVED'
-                        ? 'atlas-positive bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                        ? 'atlas-positive text-emerald-600 dark:text-emerald-400'
                         : autoStatus === 'REJECTED'
-                        ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
+                        ? 'text-red-600 dark:text-red-400'
                         : hasPendingUpload
-                        ? 'atlas-review bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
-                        : 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20';
+                        ? 'atlas-review text-amber-600 dark:text-amber-400'
+                        : 'text-zinc-600 dark:text-zinc-400';
 
                     return (
                       <tr key={set.set_id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30">
@@ -226,7 +226,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                           {set.hackerrank_slug}
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${badgeClass}`}>
+                          <span className={`inline-flex items-center text-xs font-medium ${badgeClass}`}>
                             {badgeLabel}
                           </span>
                           {(set.auto_sync_rejection_reason || latest?.rejection_reason) && autoStatus === 'REJECTED' && (
