@@ -8,6 +8,7 @@ import { LeaderboardControlPanel, Snapshot } from './LeaderboardControlPanel';
 import { DeleteCompetitionButton } from '../DeleteCompetitionButton';
 import { DeleteSetButton } from './DeleteSetButton';
 import { SetAutoSyncActions } from './SetAutoSyncActions';
+import { RosterImport } from './RosterImport';
 import type { AutoSyncStatus } from '@/types/database';
 
 export const instant = false;
@@ -267,6 +268,8 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
             </div>
           )}
         </div>
+
+        <RosterImport competitionId={competitionId} />
 
         {/* Leaderboard Snapshots & Actions */}
         <div className="mt-12 pt-10 border-t border-zinc-200 dark:border-zinc-800">

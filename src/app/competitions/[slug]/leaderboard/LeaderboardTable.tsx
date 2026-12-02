@@ -3,6 +3,7 @@
 import { Fragment, useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { sanitizeCsvValue } from '@/lib/format/csv';
 import { formatTimeTaken } from '@/lib/format/time';
 import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/cache';
 import { readLeaderboard } from '@/app/leaderboard/live-updates';
@@ -14,6 +15,7 @@ interface LeaderboardTableProps {
   competitionName: string;
   competitionSlug?: string;
   snapshotVersion?: number | null;
+  namesRevision?: string;
   isDraft: boolean;
   tieBreakers?: { criterion: string; direction: string }[];
   lastUpdated?: string;
@@ -28,6 +30,7 @@ export function LeaderboardTable({
   competitionName,
   competitionSlug,
   snapshotVersion = null,
+  namesRevision,
   isDraft,
   tieBreakers: initialTieBreakers,
   lastUpdated: initialLastUpdated,
@@ -44,6 +47,7 @@ export function LeaderboardTable({
   const [rounds, setRounds] = useState<CachedRoundInfo[]>(initialRounds);
   const [currentRound, setCurrentRound] = useState<number>(initialCurrentRound);
   const versionRef = useRef<number | null>(snapshotVersion);
+  const namesRevisionRef = useRef(namesRevision);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'QUALIFIED' | 'BOUNDARY'>('ALL');
@@ -64,6 +68,7 @@ export function LeaderboardTable({
     try {
       const update = await readLeaderboard({
         comp: competitionSlug, round: viewingRound, currentRound, version: versionRef.current,
+        namesRevision: namesRevisionRef.current,
       }, signal);
       if (signal.aborted) return;
       setRefreshFailed(false);
@@ -87,6 +92,7 @@ export function LeaderboardTable({
       }
 
       versionRef.current = update.snapshot.version;
+      namesRevisionRef.current = update.namesRevision;
       setRankDeltas(deltas.size ? deltas : null);
       setEntries(update.entries);
       setTieBreakers(update.tieBreakers);
@@ -176,20 +182,20 @@ export function LeaderboardTable({
 
     const rows = filtered.map((e) => [
       e.overall_rank,
-      `"${e.external_id.replace(/"/g, '""')}"`,
-      `"${e.participant_name.replace(/"/g, '""')}"`,
+      sanitizeCsvValue(e.external_id),
+      sanitizeCsvValue(e.participant_name),
       e.total_score,
       formatTimeTaken(e.penalty, ''),
       e.qualification_status,
     ]);
 
     const csvContent =
-      'data:text/csv;charset=utf-8,\uFEFF' +
+      '\uFEFF' +
       [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 
-    const encodedUri = encodeURI(csvContent);
+    const downloadUrl = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.setAttribute('href', downloadUrl);
     link.setAttribute(
       'download',
       `${competitionName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_leaderboard.csv`
@@ -197,6 +203,7 @@ export function LeaderboardTable({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 0);
   }
 
   async function handleExportPdf() {

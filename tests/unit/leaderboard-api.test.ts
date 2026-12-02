@@ -73,6 +73,20 @@ describe('GET /api/leaderboard', () => {
     expect(cachedDataMock).toHaveBeenCalledWith(undefined);
   });
 
+  it('delivers corrected names at the same rank snapshot version', async () => {
+    cachedDataMock.mockResolvedValue({
+      status: 'PUBLISHED', snapshot: { version: 4 }, namesRevision: 'updated',
+      entries: [{ participant_name: 'Mira Patel' }],
+    });
+    const poll = (revision: string) => GET(new NextRequest(
+      `http://localhost/api/leaderboard?version=4&namesRevision=${revision}`,
+    ));
+    expect(await (await poll('previous')).json()).toMatchObject({
+      unchanged: false, namesRevision: 'updated', entries: [{ participant_name: 'Mira Patel' }],
+    });
+    expect(await (await poll('updated')).json()).toEqual({ unchanged: true, version: 4 });
+  });
+
   it('returns empty entries when no published competition is active', async () => {
     cachedDataMock.mockResolvedValue({
       status: 'NO_ACTIVE_COMPETITION',

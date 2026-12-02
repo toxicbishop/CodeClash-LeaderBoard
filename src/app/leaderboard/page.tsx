@@ -193,6 +193,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
             competitionName={activeComp.competition_name}
             competitionSlug={activeComp.slug}
             snapshotVersion={currentSnapshot.version}
+            namesRevision={data.namesRevision}
             isDraft={isDraft}
             tieBreakers={data.tieBreakers}
             lastUpdated={currentSnapshot.published_at || currentSnapshot.generated_at}
