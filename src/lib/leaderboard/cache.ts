@@ -1,4 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache';
+import { createHash } from 'node:crypto';
 import { createAdminClient, createPublicClient } from '@/lib/supabase/server';
 import type { Competition } from '@/types/database';
 
@@ -41,6 +42,7 @@ export interface CachedRoundInfo {
 }
 
 export interface CachedLeaderboardPayload {
+  namesRevision?: string;
   status: 'PUBLISHED' | 'NOT_FOUND_FOR_SLUG' | 'NO_ACTIVE_COMPETITION';
   competition: Competition | null;
   snapshot: CachedSnapshot | null;
@@ -260,6 +262,10 @@ export async function getCachedLeaderboardData(
 
   return {
     status: 'PUBLISHED',
+    // Roster imports can change display names within the same ranked snapshot.
+    namesRevision: createHash('sha256')
+      .update(JSON.stringify(entries.map((row) => [row.participant_id, row.participant_name])))
+      .digest('base64url'),
     competition: activeComp,
     snapshot: currentSnapshot,
     currentRound,

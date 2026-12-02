@@ -2,29 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAnyAuthorizedUser } from '@/lib/auth/guards';
 import { createAdminClient } from '@/lib/supabase/server';
 import { isValidUuid } from '@/lib/validation/uuid';
+import { sanitizeCsvValue } from '@/lib/format/csv';
 import { formatTimeTaken } from '@/lib/format/time';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
-}
-
-/**
- * Escapes CSV values and prevents CSV formula injection
- * (e.g., cell values starting with =, +, -, or @).
- */
-function sanitizeCsvValue(val: unknown): string {
-  if (val === null || val === undefined) return '';
-  const str = String(val).trim();
-  // Formula injection prevention
-  let safeStr = str;
-  if (/^[=+\-@\t\r]/.test(safeStr)) {
-    safeStr = "'" + safeStr;
-  }
-  // Double quotes escaping
-  if (safeStr.includes(',') || safeStr.includes('"') || safeStr.includes('\n') || safeStr.includes('\r')) {
-    return `"${safeStr.replace(/"/g, '""')}"`;
-  }
-  return safeStr;
 }
 
 export async function GET(request: NextRequest, { params }: RouteContext) {

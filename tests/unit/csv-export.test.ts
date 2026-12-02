@@ -1,20 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-/**
- * Mirror of CSV escaping and sanitization logic
- */
-function sanitizeCsvValue(val: unknown): string {
-  if (val === null || val === undefined) return '';
-  const str = String(val).trim();
-  let safeStr = str;
-  if (/^[=+\-@\t\r]/.test(safeStr)) {
-    safeStr = "'" + safeStr;
-  }
-  if (safeStr.includes(',') || safeStr.includes('"') || safeStr.includes('\n') || safeStr.includes('\r')) {
-    return `"${safeStr.replace(/"/g, '""')}"`;
-  }
-  return safeStr;
-}
+import { sanitizeCsvValue } from '@/lib/format/csv';
 
 describe('CSV Sanitization & Formula Injection Protection', () => {
   it('escapes standard strings without special characters as bare strings', () => {
