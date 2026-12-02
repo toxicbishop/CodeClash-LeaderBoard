@@ -24,7 +24,7 @@ export function ThemeSelect() {
     <label className="inline-flex shrink-0 items-center gap-2 text-xs font-medium">
       <span className="sr-only sm:not-sr-only">Theme</span>
       <select value={theme} onChange={event => setTheme(event.target.value)}
-        className="rounded-md border border-current/40 bg-white px-2 py-1.5 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+        className="rounded-md border border-input bg-card px-2 py-1.5 text-foreground">
         <option value="system">System</option>
         <option value="light">Light</option>
         <option value="dark">Dark</option>

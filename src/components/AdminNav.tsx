@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import Image from 'next/image';
+import { Code2 } from 'lucide-react';
 import { logout } from '@/app/login/actions';
 import { ThemeSelect } from './ThemeSelect';
 
@@ -18,11 +18,11 @@ export function AdminNav({ currentPath, adminName }: AdminNavProps) {
   return (
     <header className="atlas-admin-header sticky top-0 z-30 border-b">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-3 sm:px-6 lg:px-8 sm:flex-row sm:items-center sm:justify-between">
-        <Link href="/admin" className="flex w-fit items-center gap-3 rounded-md focus-visible:outline-offset-4">
-          <Image src="/logo.png" alt="" width={1536} height={550} sizes="100px" preload className="h-9 w-[100px] object-contain object-left" />
+        <Link href="/admin" className="flex w-fit items-center gap-2.5 rounded-md focus-visible:outline-offset-4">
+          <Code2 className="size-6 text-primary" strokeWidth={2.5} aria-hidden="true" />
           <span>
-            <span className="block text-sm font-bold tracking-tight">Code Clash</span>
-            <span className="block atlas-nav-label text-[11px] text-[#b8d2e8]">Competition admin</span>
+            <span className="block text-sm font-bold tracking-tight text-primary">CodeClash</span>
+            <span className="block text-[11px] text-muted-foreground">Competition admin</span>
           </span>
         </Link>
 
@@ -32,21 +32,21 @@ export function AdminNav({ currentPath, adminName }: AdminNavProps) {
               key={link.href}
               href={link.href}
               aria-current={link.active ? 'page' : undefined}
-              className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-[#d4e0e9] transition-colors"
+              className="shrink-0 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors"
             >
               {link.label}
             </Link>
           ))}
-          <Link href="/leaderboard" className="shrink-0 rounded-md px-3 py-2 text-sm text-[#b8d2e8] transition-colors">
+          <Link href="/leaderboard" className="shrink-0 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors">
             Public standings
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3 border-t border-[#304a62] pt-3 sm:border-0 sm:pt-0">
-          {adminName && <span className="atlas-nav-label max-w-40 truncate text-xs text-[#d4e0e9]">{adminName}</span>}
+        <div className="flex items-center gap-3 border-t border-border pt-3 sm:border-0 sm:pt-0">
+          {adminName && <span className="max-w-40 truncate text-xs text-muted-foreground">{adminName}</span>}
           <ThemeSelect />
           <form action={logout}>
-            <button type="submit" className="rounded-md border border-[#49647d] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#203a54]">
+            <button type="submit" className="rounded-md border border-input bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent">
               Sign out
             </button>
           </form>

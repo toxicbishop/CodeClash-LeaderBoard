@@ -29,7 +29,6 @@ import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/ca
 import {
   computeRankDeltas,
   filterLeaderboardRows,
-  formatSolvedCount,
   formatTimeTaken,
   type LeaderboardStatusFilter,
 } from '@/lib/leaderboard/view-helpers';
@@ -55,7 +54,7 @@ interface LeaderboardTableProps {
 }
 
 const DESKTOP_GRID_COLS =
-  'md:grid-cols-[90px_minmax(180px,1fr)_80px_70px_95px_100px_150px]';
+  'md:grid-cols-[90px_minmax(180px,1fr)_110px_110px_160px]';
 
 function syncFilterParams(query: string, status: LeaderboardStatusFilter) {
   if (typeof window === 'undefined') return;
@@ -570,7 +569,7 @@ export function LeaderboardTable({
           role="row"
           className={`hidden ${DESKTOP_GRID_COLS} gap-3 border-b border-border bg-secondary/50 px-4 py-3 text-xs text-muted-foreground md:grid`}
         >
-          {['Rank', 'Participant', 'Set', 'Solved', 'Time', 'Score', 'Status'].map((title) => (
+          {['Rank', 'Participant', 'Time', 'Score', 'Status'].map((title) => (
             <span role="columnheader" key={title}>
               {title}
             </span>
@@ -581,12 +580,7 @@ export function LeaderboardTable({
           const handleKey = row.external_id.toLowerCase();
           const delta = rankDeltas?.get(handleKey) ?? 0;
           const isTied = (rankCounts.get(row.overall_rank) ?? 0) > 1;
-          const solvedText = formatSolvedCount(row.problems_solved);
           const timeText = formatTimeTaken(row.penalty);
-          const mobileMeta =
-            row.problems_solved !== null && Number.isFinite(row.problems_solved)
-              ? `${solvedText} solved`
-              : timeText;
           const nextRow = index < filtered.length - 1 ? filtered[index + 1] : null;
           const showCutoffDivider =
             statusFilter === 'all' &&
@@ -623,18 +617,6 @@ export function LeaderboardTable({
 
                 <span
                   role="cell"
-                  className="hidden truncate font-mono text-sm text-muted-foreground md:block"
-                  title={row.set_name}
-                >
-                  {row.set_code || row.set_name}
-                </span>
-
-                <span role="cell" className="hidden font-mono text-sm tabular-nums md:block">
-                  {solvedText}
-                </span>
-
-                <span
-                  role="cell"
                   className="hidden font-mono text-sm tabular-nums text-muted-foreground md:block"
                 >
                   {timeText}
@@ -644,7 +626,7 @@ export function LeaderboardTable({
                   <p className="font-mono text-base font-semibold tabular-nums text-primary">
                     {row.total_score.toLocaleString()}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground md:hidden">{mobileMeta}</p>
+                  <p className="mt-1 font-mono text-xs text-muted-foreground md:hidden">{timeText}</p>
                 </div>
 
                 <div role="cell" className="hidden md:block">

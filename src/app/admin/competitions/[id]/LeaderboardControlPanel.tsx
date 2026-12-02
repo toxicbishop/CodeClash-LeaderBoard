@@ -230,10 +230,10 @@ export function LeaderboardControlPanel({
                         {snap.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-xs font-mono text-zinc-500">
+                    <td className="px-6 py-4 text-xs font-mono text-zinc-500" suppressHydrationWarning>
                       {new Date(snap.generated_at).toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 text-xs font-mono text-zinc-500">
+                    <td className="px-6 py-4 text-xs font-mono text-zinc-500" suppressHydrationWarning>
                       {snap.published_at ? new Date(snap.published_at).toLocaleString() : '—'}
                     </td>
                     <td className="px-6 py-4 text-right space-x-2">

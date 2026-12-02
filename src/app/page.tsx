@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowDown, ArrowRight, Code2, ExternalLink, Layers3, Trophy, Users } from 'lucide-react';
+import { ArrowDown, ArrowRight, Code2, Layers3, Trophy, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { FatFooter } from '@/components/FatFooter';
 import { HomeContestButton } from '@/components/HomeContestButton';
+import { ThemeSelect } from '@/components/ThemeSelect';
 
 export const metadata: Metadata = {
   title: {
@@ -25,21 +27,28 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-10">
+        <div className="mx-auto flex min-h-20 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-10">
           <span className="flex shrink-0 items-center gap-2 text-lg font-bold text-primary sm:gap-2.5 sm:text-xl" aria-label="CodeClash home">
             <Code2 className="size-6 sm:size-7" strokeWidth={2.5} aria-hidden="true" />
             CodeClash
           </span>
-          <nav aria-label="Main navigation" className="flex items-center gap-3 sm:gap-7">
+          <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-3 sm:gap-5">
             <span className="hidden text-sm font-medium text-foreground sm:block" aria-current="page">
               Home
             </span>
+            <Link
+              href="/leaderboard"
+              className="whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:text-sm"
+            >
+              Leaderboard
+            </Link>
             <HomeContestButton
               variant="ghost"
               className="hidden text-muted-foreground sm:inline-flex"
             >
               The contest <ArrowDown className="size-3.5" aria-hidden="true" />
             </HomeContestButton>
+            <ThemeSelect />
             <Link
               href="/login"
               className="whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -138,37 +147,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-6 text-xs text-muted-foreground sm:px-10">
-          <span className="flex items-center gap-2">
-            <Code2 className="size-4 text-primary" aria-hidden="true" />
-            <span className="font-semibold text-foreground">CodeClash</span>
-            <span className="ml-2">Built for the challenge.</span>
-          </span>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/terms" className="transition-colors hover:text-foreground">
-              Terms
-            </Link>
-            <Link href="/privacy" className="transition-colors hover:text-foreground">
-              Privacy
-            </Link>
-            <Link href="/fair-play" className="transition-colors hover:text-foreground">
-              Fair play
-            </Link>
-            <Link href="/tiebreakers" className="transition-colors hover:text-foreground">
-              Tiebreakers
-            </Link>
-            <Link href="/login" className="transition-colors hover:text-foreground">
-              Admin sign in
-            </Link>
-            <Button asChild variant="link" className="h-auto p-0 text-xs text-muted-foreground">
-              <a href="https://github.com/toxicbishop/CodeClash-LeaderBoard" target="_blank" rel="noreferrer">
-                Project on GitHub <ExternalLink className="size-3" aria-hidden="true" />
-              </a>
-            </Button>
-          </div>
-        </div>
-      </footer>
+      <FatFooter className="mt-0" />
     </div>
   );
 }

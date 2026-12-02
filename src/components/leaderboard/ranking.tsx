@@ -79,7 +79,9 @@ export function QualificationStatusBadge({
 
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${config.color}`}>
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      {status !== 'QUALIFIED' && (
+        <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      )}
       {config.label(topK)}
     </span>
   );
