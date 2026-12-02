@@ -39,6 +39,7 @@ interface ProjectorViewProps {
   competitionName: string | null;
   contestDate: string | null;
   snapshotVersion: number | null;
+  namesRevision?: string;
   isDraft: boolean;
   lastUpdated: string | null;
   currentRound: number;
@@ -90,6 +91,7 @@ export function ProjectorView({
   competitionName,
   contestDate,
   snapshotVersion,
+  namesRevision,
   isDraft,
   lastUpdated: initialLastUpdated,
   currentRound: initialCurrentRound,
@@ -118,6 +120,7 @@ export function ProjectorView({
 
   const entriesRef = useRef<CachedLeaderboardRow[]>(entries);
   const versionRef = useRef<number | null>(snapshotVersion);
+  const namesRevisionRef = useRef(namesRevision);
   const seenLeaderVersionRef = useRef(0);
 
   useEffect(() => {
@@ -221,6 +224,7 @@ export function ProjectorView({
           round: viewingRound,
           currentRound,
           version: versionRef.current,
+          namesRevision: namesRevisionRef.current,
         },
         signal,
       );
@@ -245,6 +249,7 @@ export function ProjectorView({
       const leaderChanged = hasLeaderChanged(previous, update.entries);
 
       versionRef.current = update.snapshot.version;
+      namesRevisionRef.current = update.namesRevision;
       entriesRef.current = update.entries;
       setEntries(update.entries);
       setRankDeltas(deltas.size ? deltas : null);

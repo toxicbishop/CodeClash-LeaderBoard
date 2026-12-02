@@ -82,6 +82,7 @@ export default async function LeaderboardProjectorPage({ searchParams }: Project
         competitionName={activeComp?.competition_name ?? null}
         contestDate={formattedContestDate}
         snapshotVersion={currentSnapshot?.version ?? null}
+        namesRevision={data.namesRevision}
         isDraft={isDraft}
         lastUpdated={currentSnapshot ? currentSnapshot.published_at || currentSnapshot.generated_at : null}
         currentRound={data.currentRound}

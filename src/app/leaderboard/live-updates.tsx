@@ -8,7 +8,7 @@ type Update = { unchanged: true; version: number } |
   ({ unchanged: false } & Omit<CachedLeaderboardPayload, 'competition'>);
 
 export async function readLeaderboard(
-  query: { comp?: string; round?: number; currentRound?: number; version?: number | null },
+  query: { comp?: string; round?: number; currentRound?: number; version?: number | null; namesRevision?: string },
   signal: AbortSignal,
 ): Promise<Update> {
   const params = new URLSearchParams();

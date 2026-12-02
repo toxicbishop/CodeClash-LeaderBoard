@@ -4,6 +4,7 @@ import { getCachedLeaderboardData } from '@/lib/leaderboard/cache';
 export async function GET(request: NextRequest) {
   const requestedSlug = request.nextUrl.searchParams.get('comp')?.trim() || undefined;
   const requestedVersionRaw = request.nextUrl.searchParams.get('version');
+  const namesRevision = request.nextUrl.searchParams.get('namesRevision');
   const requestedVersion =
     requestedVersionRaw !== null && requestedVersionRaw !== ''
       ? Number(requestedVersionRaw)
@@ -36,6 +37,7 @@ export async function GET(request: NextRequest) {
   if (
     published &&
     sameRound &&
+    (namesRevision === null || namesRevision === data.namesRevision) &&
     requestedVersion !== null &&
     Number.isFinite(requestedVersion) &&
     requestedVersion === data.snapshot?.version
@@ -50,6 +52,7 @@ export async function GET(request: NextRequest) {
     {
       unchanged: false,
       status: data.status,
+      namesRevision: data.namesRevision,
       snapshot: published ? data.snapshot : null,
       currentRound: data.currentRound,
       viewingRound: data.viewingRound,

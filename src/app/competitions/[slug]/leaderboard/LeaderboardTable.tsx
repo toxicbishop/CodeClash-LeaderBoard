@@ -24,6 +24,7 @@ import {
 } from '@/components/leaderboard/ranking';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { sanitizeCsvValue } from '@/lib/format/csv';
 import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/cache';
 import {
   computeRankDeltas,
@@ -42,6 +43,7 @@ interface LeaderboardTableProps {
   competitionSlug?: string;
   contestDate?: string | null;
   snapshotVersion?: number | null;
+  namesRevision?: string;
   isDraft: boolean;
   tieBreakers?: { criterion: string; direction: string }[];
   lastUpdated?: string;
@@ -54,23 +56,6 @@ interface LeaderboardTableProps {
 
 const DESKTOP_GRID_COLS =
   'md:grid-cols-[90px_minmax(180px,1fr)_80px_70px_95px_100px_150px]';
-
-function sanitizeCsvCell(value: unknown): string {
-  if (value === null || value === undefined) return '';
-  let text = String(value).trim();
-  if (/^[=+\-@\t\r]/.test(text)) {
-    text = `'${text}`;
-  }
-  if (
-    text.includes(',') ||
-    text.includes('"') ||
-    text.includes('\n') ||
-    text.includes('\r')
-  ) {
-    return `"${text.replace(/"/g, '""')}"`;
-  }
-  return text;
-}
 
 function syncFilterParams(query: string, status: LeaderboardStatusFilter) {
   if (typeof window === 'undefined') return;
@@ -112,6 +97,7 @@ export function LeaderboardTable({
   competitionSlug,
   contestDate,
   snapshotVersion = null,
+  namesRevision,
   isDraft,
   tieBreakers: initialTieBreakers,
   lastUpdated: initialLastUpdated,
@@ -137,6 +123,7 @@ export function LeaderboardTable({
     entriesRef.current = entries;
   }, [entries]);
   const versionRef = useRef<number | null>(snapshotVersion);
+  const namesRevisionRef = useRef(namesRevision);
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [statusFilter, setStatusFilter] = useState<LeaderboardStatusFilter>(initialStatus);
@@ -167,6 +154,7 @@ export function LeaderboardTable({
           round: viewingRound,
           currentRound,
           version: versionRef.current,
+          namesRevision: namesRevisionRef.current,
         },
         signal,
       );
@@ -189,6 +177,7 @@ export function LeaderboardTable({
 
       const deltas = computeRankDeltas(entriesRef.current, update.entries);
       versionRef.current = update.snapshot.version;
+      namesRevisionRef.current = update.namesRevision;
       setRankDeltas(deltas.size ? deltas : null);
       setEntries(update.entries);
       setTieBreakers(update.tieBreakers);
@@ -292,10 +281,10 @@ export function LeaderboardTable({
     const rows = filtered.map((row) =>
       [
         row.overall_rank,
-        sanitizeCsvCell(row.external_id),
-        sanitizeCsvCell(row.participant_name),
+        sanitizeCsvValue(row.external_id),
+        sanitizeCsvValue(row.participant_name),
         row.total_score,
-        sanitizeCsvCell(formatTimeTaken(row.penalty, '')),
+        sanitizeCsvValue(formatTimeTaken(row.penalty, '')),
         row.qualification_status,
       ].join(','),
     );
@@ -310,7 +299,7 @@ export function LeaderboardTable({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 0);
   }
 
   async function handleExportPdf() {
