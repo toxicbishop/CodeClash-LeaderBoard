@@ -96,12 +96,12 @@ export async function login(prevState: ActionState, formData: FormData): Promise
   } else if (profile.role === 'HOD' || profile.role === 'PRINCIPAL') {
     redirect('/leaderboard');
   } else {
-    redirect('/');
+    redirect('/login');
   }
 }
 
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect('/');
+  redirect('/login');
 }

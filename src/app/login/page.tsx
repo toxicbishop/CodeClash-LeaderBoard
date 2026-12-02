@@ -1,5 +1,9 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { redirect } from 'next/navigation';
+import { connection } from 'next/server';
+import { cookies } from 'next/headers';
+import { createClient } from '@/lib/supabase/server';
 import { LoginForm } from './LoginForm';
 import { FatFooter } from '@/components/FatFooter';
 import { ThemeSelect } from '@/components/ThemeSelect';
@@ -9,7 +13,37 @@ export const metadata = {
   description: 'Sign in to access the Competition or Lab Administrator portal',
 };
 
-export default function LoginPage() {
+export const instant = false;
+
+export default async function LoginPage() {
+  await connection();
+  const cookieStore = await cookies();
+  const hasAuthToken = cookieStore.getAll().some((c) => c.name.includes('-auth-token'));
+
+  // Only check session if an auth cookie actually exists
+  if (hasAuthToken) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { data: profile } = await supabase
+        .from('users')
+        .select('role')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (profile?.role === 'SUPER_ADMIN' || profile?.role === 'COMPETITION_ADMIN') {
+        redirect('/admin');
+      } else if (profile?.role === 'MASTER_LAB_ADMIN' || profile?.role === 'LAB_ADMIN') {
+        redirect('/upload');
+      } else if (profile?.role === 'HOD' || profile?.role === 'PRINCIPAL') {
+        redirect('/leaderboard');
+      }
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
       <main className="atlas-login-layout flex-1">

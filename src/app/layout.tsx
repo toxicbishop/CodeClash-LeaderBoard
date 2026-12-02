@@ -1,23 +1,17 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import MobileDeviceBlocker from "@/components/MobileDeviceBlocker";
 import { restoreThemeScript } from "@/lib/theme";
 
-const sansFont = localFont({
-  src: "../../public/fonts/archivo-latin.woff2",
-  weight: "100 900",
-  variable: "--font-atlas",
+const sansFont = Inter({
+  subsets: ["latin"],
+  variable: "--font-sans",
   display: "swap",
 });
 
-const monoFont = localFont({
-  src: [
-    { path: "../../public/fonts/ibm-plex-mono-400-latin.woff2", weight: "400" },
-    { path: "../../public/fonts/ibm-plex-mono-500-latin.woff2", weight: "500" },
-    { path: "../../public/fonts/ibm-plex-mono-600-latin.woff2", weight: "600" },
-  ],
-  variable: "--font-data",
+const monoFont = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -37,7 +31,10 @@ export const metadata: Metadata = {
     "Centralized competition platform for Code Clash 2026, featuring live HackerRank API leaderboard syncing, automated data validation, and unified rankings.",
   applicationName: "Code Clash Leaderboard",
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
     shortcut: "/favicon.ico",
   },
   authors: [{ name: "Code Clash Team" }],
@@ -71,7 +68,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning className={`h-full antialiased ${sansFont.variable} ${monoFont.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: restoreThemeScript }} /></head>
       <body className="min-h-full flex flex-col font-sans bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
-        <MobileDeviceBlocker />
         {children}
       </body>
     </html>

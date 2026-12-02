@@ -47,30 +47,26 @@ function hasFreshAccessToken(request: NextRequest): boolean {
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
-  if (path !== '/logo.png' && BLOCKED_MEDIA_REGEX.test(path)) {
+  if (path !== '/logo.png' && path !== '/favicon.svg' && BLOCKED_MEDIA_REGEX.test(path)) {
     return NextResponse.rewrite(new URL('/forbidden', request.url), { status: 403 });
   }
 
   const isProtectedPath =
     path.startsWith('/admin') || path.startsWith('/upload') || path.startsWith('/lab-admin');
-  const isHomePath = path === '/';
 
-  // Public routes (/leaderboard, /competitions/*, /login, static info pages) never need Supabase auth in proxy
-  if (!isProtectedPath && !isHomePath) {
+  // Public routes (/, /leaderboard, /competitions/*, /login, static info pages) never need Supabase auth in proxy
+  if (!isProtectedPath) {
     return NextResponse.next({ request });
   }
 
   const hasAuthToken = request.cookies.getAll().some((c) => c.name.includes('-auth-token'));
 
   if (!hasAuthToken) {
-    if (isProtectedPath) {
-      return NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 401 });
-    }
-    return NextResponse.next({ request });
+    return NextResponse.rewrite(new URL('/unauthorized', request.url), { status: 401 });
   }
 
   // Fast-path: when access token is still fresh, skip duplicate proxy getUser() round-trip;
-  // Server Components (`guards.ts` and `app/page.tsx`) perform authoritative verification.
+  // Server Components (`guards.ts` and `app/login/page.tsx`) perform authoritative verification.
   if (hasFreshAccessToken(request)) {
     return NextResponse.next({ request });
   }
@@ -114,6 +110,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|logo\\.png$|robots\\.txt$|sitemap\\.xml$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|logo\\.png$|favicon\\.svg$|robots\\.txt$|sitemap\\.xml$).*)',
   ],
 };
