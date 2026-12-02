@@ -84,7 +84,7 @@ export function ErrorPageShell({
             </Link>
             {showSignInLink && (
               <Link
-                href="/"
+                href="/login"
                 className="w-full sm:w-auto px-4 py-2.5 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               >
                 &larr; Back to sign in
