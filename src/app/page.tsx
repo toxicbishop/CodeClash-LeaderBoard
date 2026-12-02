@@ -25,21 +25,24 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-6 sm:px-10">
-          <span className="flex items-center gap-2.5 text-xl font-bold text-primary" aria-label="CodeClash home">
-            <Code2 className="size-7" strokeWidth={2.5} aria-hidden="true" />
+        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-10">
+          <span className="flex shrink-0 items-center gap-2 text-lg font-bold text-primary sm:gap-2.5 sm:text-xl" aria-label="CodeClash home">
+            <Code2 className="size-6 sm:size-7" strokeWidth={2.5} aria-hidden="true" />
             CodeClash
           </span>
           <nav aria-label="Main navigation" className="flex items-center gap-3 sm:gap-7">
             <span className="hidden text-sm font-medium text-foreground sm:block" aria-current="page">
               Home
             </span>
-            <HomeContestButton variant="ghost" className="text-muted-foreground">
+            <HomeContestButton
+              variant="ghost"
+              className="hidden text-muted-foreground sm:inline-flex"
+            >
               The contest <ArrowDown className="size-3.5" aria-hidden="true" />
             </HomeContestButton>
             <Link
               href="/login"
-              className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="whitespace-nowrap text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               Admin sign in
             </Link>

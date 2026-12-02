@@ -45,16 +45,16 @@ function formatContestDate(value?: string | null): string | null {
 function LeaderboardHeader({ projectorHref }: { projectorHref: string }) {
   return (
     <header className="border-b border-border">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-5 sm:px-10">
-        <Button asChild variant="link" className="p-0 text-xl font-bold">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-10">
+        <Button asChild variant="link" className="p-0 text-lg font-bold sm:text-xl [&_svg]:size-6 sm:[&_svg]:size-7">
           <Link href="/">
-            <Code2 className="size-7" aria-hidden="true" />
+            <Code2 aria-hidden="true" />
             CodeClash
           </Link>
         </Button>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <ThemeSelect />
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="px-2.5 sm:px-4">
             <Link href={projectorHref} aria-label="Projector mode">
               <Monitor aria-hidden="true" />
               <span className="hidden sm:inline">Projector mode</span>

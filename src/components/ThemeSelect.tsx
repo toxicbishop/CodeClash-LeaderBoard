@@ -22,7 +22,7 @@ export function ThemeSelect() {
   const theme = useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme ?? 'system', () => 'system');
   return (
     <label className="inline-flex shrink-0 items-center gap-2 text-xs font-medium">
-      Theme
+      <span className="sr-only sm:not-sr-only">Theme</span>
       <select value={theme} onChange={event => setTheme(event.target.value)}
         className="rounded-md border border-current/40 bg-white px-2 py-1.5 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
         <option value="system">System</option>
