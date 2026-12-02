@@ -31,7 +31,10 @@ export const metadata: Metadata = {
     "Centralized competition platform for Code Clash 2026, featuring live HackerRank API leaderboard syncing, automated data validation, and unified rankings.",
   applicationName: "Code Clash Leaderboard",
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
     shortcut: "/favicon.ico",
   },
   authors: [{ name: "Code Clash Team" }],

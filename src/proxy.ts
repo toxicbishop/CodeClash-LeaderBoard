@@ -47,7 +47,7 @@ function hasFreshAccessToken(request: NextRequest): boolean {
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
-  if (path !== '/logo.png' && BLOCKED_MEDIA_REGEX.test(path)) {
+  if (path !== '/logo.png' && path !== '/favicon.svg' && BLOCKED_MEDIA_REGEX.test(path)) {
     return NextResponse.rewrite(new URL('/forbidden', request.url), { status: 403 });
   }
 
@@ -114,6 +114,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|logo\\.png$|robots\\.txt$|sitemap\\.xml$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|logo\\.png$|favicon\\.svg$|robots\\.txt$|sitemap\\.xml$).*)',
   ],
 };

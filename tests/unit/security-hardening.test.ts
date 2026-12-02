@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { NextRequest } from 'next/server';
+import { proxy, config as proxyConfig } from '@/proxy';
 import { isValidUuid } from '@/lib/validation/uuid';
 import { validatePasswordPolicy, isAllowedProvisionRole } from '@/lib/security/password';
 import { encryptSecret, decryptSecret } from '@/lib/security/encryption';
@@ -121,5 +123,35 @@ describe('Rate Limiter', () => {
 
     // user1 in different namespace is not affected
     expect(checkRateLimit('other_ns', 'user1', 1, 60000).success).toBe(true);
+  });
+});
+
+describe('Proxy Media Allowlist', () => {
+  it('allows /logo.png and /favicon.svg while blocking arbitrary media files with 403', async () => {
+    const logoResponse = await proxy(new NextRequest('http://localhost:3000/logo.png'));
+    expect(logoResponse.status).not.toBe(403);
+    expect(logoResponse.status).toBe(200);
+
+    const faviconResponse = await proxy(new NextRequest('http://localhost:3000/favicon.svg'));
+    expect(faviconResponse.status).not.toBe(403);
+    expect(faviconResponse.status).toBe(200);
+
+    const blockedPng = await proxy(new NextRequest('http://localhost:3000/evil.png'));
+    expect(blockedPng.status).toBe(403);
+
+    const blockedSvg = await proxy(new NextRequest('http://localhost:3000/arbitrary.svg'));
+    expect(blockedSvg.status).toBe(403);
+
+    const blockedNestedSvg = await proxy(new NextRequest('http://localhost:3000/nested/icon.svg'));
+    expect(blockedNestedSvg.status).toBe(403);
+  });
+
+  it('excludes /logo.png and /favicon.svg in proxy config.matcher while matching arbitrary media paths', () => {
+    const matcherRegex = new RegExp(`^${proxyConfig.matcher[0]}$`);
+
+    expect(matcherRegex.test('/logo.png')).toBe(false);
+    expect(matcherRegex.test('/favicon.svg')).toBe(false);
+    expect(matcherRegex.test('/arbitrary.png')).toBe(true);
+    expect(matcherRegex.test('/arbitrary.svg')).toBe(true);
   });
 });
