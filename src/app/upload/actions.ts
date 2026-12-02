@@ -15,6 +15,7 @@ import type { AutoSyncStatus } from '@/types/database';
 export type SyncResponse = {
   success?: boolean;
   error?: string | null;
+  retryAfterMs?: number;
   recordsCount?: number;
   warningsCount?: number;
   unchanged?: boolean;
@@ -245,7 +246,7 @@ export async function syncContestSetFromHackerRank(
     fetchResult = await fetchContestLeaderboard(slug, cookie);
   } catch (err: unknown) {
     if (err instanceof HackerRankError) {
-      return { error: err.message };
+      return { error: err.message, retryAfterMs: err.retryAfterMs };
     }
     return { error: `Failed to fetch from HackerRank: ${String(err)}` };
   }

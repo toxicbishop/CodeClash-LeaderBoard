@@ -30,6 +30,7 @@ export class HackerRankError extends Error {
     message: string,
     public readonly status?: number,
     public readonly slug?: string,
+    public readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = 'HackerRankError';
@@ -126,6 +127,72 @@ export function extractContestSlug(input: unknown): string | null {
   return null;
 }
 
+const PAGE_SIZE = 100;
+const RETRY_DELAYS_MS = [1500, 5000, 15000];
+const TRANSIENT_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+function retryAfterMs(response: Response): number {
+  const value = response.headers.get('Retry-After')?.trim();
+  if (!value) return 0;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : 0;
+}
+
+async function fetchPage(slug: string, headers: Record<string, string>, offset: number) {
+  const url = new URL(`/rest/contests/${encodeURIComponent(slug)}/leaderboard`, 'https://www.hackerrank.com');
+  if (url.origin !== 'https://www.hackerrank.com') {
+    throw new HackerRankError('Invalid URL destination', 400, slug);
+  }
+  url.searchParams.set('offset', String(offset));
+  url.searchParams.set('limit', String(PAGE_SIZE));
+
+  for (let attempt = 0; ; attempt++) {
+    url.searchParams.set('_', String(Date.now()));
+    let response: Response;
+    try {
+      response = await fetch(url.toString(), {
+        headers,
+        signal: AbortSignal.timeout(HACKERRANK_REQUEST_TIMEOUT_MS),
+        cache: 'no-store',
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+        throw new HackerRankError(`Request to HackerRank timed out after ${HACKERRANK_REQUEST_TIMEOUT_MS}ms for "${slug}"`, 408, slug);
+      }
+      throw new HackerRankError(`Network error fetching HackerRank leaderboard for "${slug}": ${String(err)}`, undefined, slug);
+    }
+
+    if (response.ok) {
+      const page = await response.json();
+      const rawTotal = page?.total;
+      const total = typeof rawTotal === 'number' || (typeof rawTotal === 'string' && rawTotal.trim())
+        ? Number(rawTotal)
+        : NaN;
+      if (!Array.isArray(page?.models) || !Number.isSafeInteger(total) || total < 0) {
+        throw new HackerRankError(`Invalid HackerRank leaderboard page for "${slug}"`, undefined, slug);
+      }
+      return { models: page.models as HackerRankEntry[], total };
+    }
+
+    await response.body?.cancel();
+    if (response.status === 404) {
+      throw new HackerRankError(`Contest not found on HackerRank. Check the slug: "${slug}"`, 404, slug);
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new HackerRankError(`Access denied for contest "${slug}". This contest may be private — provide a session cookie.`, response.status, slug);
+    }
+
+    const transient = TRANSIENT_STATUSES.has(response.status);
+    const wait = transient ? retryAfterMs(response) : 0;
+    const backoff = RETRY_DELAYS_MS[attempt];
+    if (!transient || backoff === undefined || wait > RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1]) {
+      throw new HackerRankError(`HackerRank returned HTTP ${response.status} for contest "${slug}"`, response.status, slug, wait || undefined);
+    }
+    await new Promise((resolve) => setTimeout(resolve, Math.max(wait, backoff)));
+  }
+}
+
 /**
  * Fetch the full leaderboard for a HackerRank contest.
  *
@@ -160,88 +227,42 @@ export async function fetchContestLeaderboard(
     }
   }
 
-  const allEntries: HackerRankEntry[] = [];
-  let page = 0;
-  let total = 0;
+  // A moving page boundary can both repeat a handle and skip another one.
+  // Start over once if the unique roster doesn't match the advertised total.
+  for (let scan = 0; scan < 2; scan++) {
+    const byHandle = new Map<string, HackerRankEntry>();
+    const missingHandles: HackerRankEntry[] = [];
+    let expectedTotal: number | undefined;
 
-  do {
-    const offset = page * 100;
-    const safeSlug = encodeURIComponent(trimmedSlug);
-    const targetUrl = new URL(`/rest/contests/${safeSlug}/leaderboard`, 'https://www.hackerrank.com');
-    targetUrl.searchParams.set('offset', offset.toString());
-    targetUrl.searchParams.set('limit', '100');
-    targetUrl.searchParams.set('_', Date.now().toString());
-
-    if (targetUrl.hostname !== 'www.hackerrank.com' || targetUrl.protocol !== 'https:') {
-      throw new HackerRankError('Invalid URL destination', 400, trimmedSlug);
-    }
-
-    const url = targetUrl.toString();
-
-    let res: Response;
-    try {
-      res = await fetch(url, {
-        headers,
-        signal: AbortSignal.timeout(HACKERRANK_REQUEST_TIMEOUT_MS),
-        cache: 'no-store',
-      });
-    } catch (err: unknown) {
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new HackerRankError(
-          `Request to HackerRank timed out after ${HACKERRANK_REQUEST_TIMEOUT_MS}ms for "${trimmedSlug}"`,
-          408,
-          trimmedSlug,
-        );
+    for (let offset = 0; offset < MAX_HACKERRANK_PAGES * PAGE_SIZE; offset += PAGE_SIZE) {
+      const { models, total } = await fetchPage(trimmedSlug, headers, offset);
+      if (total > MAX_HACKERRANK_PAGES * PAGE_SIZE) {
+        throw new HackerRankError(`Contest "${trimmedSlug}" exceeds the ${MAX_HACKERRANK_PAGES * PAGE_SIZE}-participant sync limit.`, undefined, trimmedSlug);
       }
-      throw new HackerRankError(
-        `Network error fetching HackerRank leaderboard for "${trimmedSlug}": ${String(err)}`,
-        undefined,
-        trimmedSlug,
-      );
+      if (expectedTotal !== undefined && total !== expectedTotal) break;
+      expectedTotal = total;
+
+      for (const model of models) {
+        const entry = {
+          ...model,
+          rank: Number(model.rank ?? 0),
+          score: Number(model.score ?? 0),
+          time_taken: Number(model.time_taken ?? 0),
+          solved_challenges: Number(model.solved_challenges ?? 0),
+        };
+        const handle = typeof model.hacker === 'string' ? model.hacker.trim().toLowerCase() : '';
+        if (handle) byHandle.set(handle, entry); // The latest observation includes score corrections.
+        else missingHandles.push(entry); // Preserve malformed rows for upload validation.
+      }
+
+      if (offset + PAGE_SIZE >= total) {
+        const entries = [...byHandle.values(), ...missingHandles];
+        if (entries.length === total) return { entries, total, slug: trimmedSlug };
+        break;
+      }
+      if (models.length < PAGE_SIZE) break;
     }
+  }
 
-    if (res.status === 404) {
-      throw new HackerRankError(
-        `Contest not found on HackerRank. Check the slug: "${trimmedSlug}"`,
-        404,
-        trimmedSlug,
-      );
-    }
-    if (res.status === 401 || res.status === 403) {
-      throw new HackerRankError(
-        `Access denied for contest "${trimmedSlug}". This contest may be private — provide a session cookie.`,
-        res.status,
-        trimmedSlug,
-      );
-    }
-    if (!res.ok) {
-      throw new HackerRankError(
-        `HackerRank returned HTTP ${res.status} for contest "${trimmedSlug}"`,
-        res.status,
-        trimmedSlug,
-      );
-    }
-
-    const json = await res.json() as {
-      models: HackerRankEntry[];
-      total: number;
-    };
-
-    total = Number(json.total ?? 0);
-    const normalizedModels = (json.models ?? []).map((m) => ({
-      ...m,
-      rank: Number(m.rank ?? 0),
-      score: Number(m.score ?? 0),
-      time_taken: m.time_taken !== undefined && m.time_taken !== null ? Number(m.time_taken) : 0,
-      solved_challenges:
-        m.solved_challenges !== undefined && m.solved_challenges !== null
-          ? Number(m.solved_challenges)
-          : 0,
-    }));
-    allEntries.push(...normalizedModels);
-    page++;
-
-  } while (allEntries.length < total && page < MAX_HACKERRANK_PAGES);
-
-  return { entries: allEntries, total, slug: trimmedSlug };
+  throw new HackerRankError(`Could not fetch a complete leaderboard for "${trimmedSlug}". Retry the sync.`, undefined, trimmedSlug);
 }

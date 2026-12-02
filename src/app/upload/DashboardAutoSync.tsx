@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   getContestSetSyncStatus,
@@ -33,6 +33,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
   const [syncCycles, setSyncCycles] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const retryAt = useRef(new Map<string, number>());
 
   usePolling(!isPaused && hasWork, async (signal) => {
     const nextErrors: Record<string, string> = {};
@@ -42,8 +43,14 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
     try {
       for (const set of approvedSets) {
         if (signal.aborted) return;
+        if ((retryAt.current.get(set.set_id) ?? 0) > Date.now()) {
+          nextErrors[set.set_id] = errors[set.set_id] ?? 'Waiting for HackerRank to allow another request.';
+          continue;
+        }
+        retryAt.current.delete(set.set_id);
         try {
           const result = await syncContestSetFromHackerRank(set.set_id);
+          if (result.retryAfterMs) retryAt.current.set(set.set_id, Date.now() + result.retryAfterMs);
           if (result.error) nextErrors[set.set_id] = result.error;
           if (result.autoSyncStatus && result.autoSyncStatus !== 'APPROVED') needsRefresh = true;
           if (result.success && !result.unchanged) needsRefresh = true;
