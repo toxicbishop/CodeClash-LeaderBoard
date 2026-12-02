@@ -1,18 +1,46 @@
 'use client';
 
-import { Fragment, useState, useMemo, useEffect, useRef } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatTimeTaken } from '@/lib/format/time';
-import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/cache';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  Award,
+  Download,
+  FileText,
+  Pause,
+  Play,
+  Printer,
+  RefreshCw,
+  Search,
+  Trophy,
+  Users,
+  X,
+} from 'lucide-react';
 import { readLeaderboard } from '@/app/leaderboard/live-updates';
+import {
+  QualificationStatusBadge,
+  RankBadge,
+  RankDelta,
+} from '@/components/leaderboard/ranking';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/cache';
+import {
+  computeRankDeltas,
+  filterLeaderboardRows,
+  formatSolvedCount,
+  formatTimeTaken,
+  type LeaderboardStatusFilter,
+} from '@/lib/leaderboard/view-helpers';
 import { usePolling } from '@/lib/use-polling';
 
 interface LeaderboardTableProps {
   entries: CachedLeaderboardRow[];
   topK: number;
   competitionName: string;
+  competitionDescription?: string | null;
   competitionSlug?: string;
+  contestDate?: string | null;
   snapshotVersion?: number | null;
   isDraft: boolean;
   tieBreakers?: { criterion: string; direction: string }[];
@@ -20,13 +48,69 @@ interface LeaderboardTableProps {
   rounds?: CachedRoundInfo[];
   currentRound?: number;
   viewingRound?: number;
+  initialQuery?: string;
+  initialStatus?: LeaderboardStatusFilter;
+}
+
+const DESKTOP_GRID_COLS =
+  'md:grid-cols-[90px_minmax(180px,1fr)_80px_70px_95px_100px_150px]';
+
+function sanitizeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  let text = String(value).trim();
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`;
+  }
+  if (
+    text.includes(',') ||
+    text.includes('"') ||
+    text.includes('\n') ||
+    text.includes('\r')
+  ) {
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+  return text;
+}
+
+function syncFilterParams(query: string, status: LeaderboardStatusFilter) {
+  if (typeof window === 'undefined') return;
+  const params = new URLSearchParams(window.location.search);
+  if (query) {
+    params.set('q', query);
+  } else {
+    params.delete('q');
+  }
+  if (status !== 'all') {
+    params.set('status', status);
+  } else {
+    params.delete('status');
+  }
+  const qs = params.toString();
+  const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+  window.history.replaceState(null, '', nextUrl);
+}
+
+function formatTieBreakers(
+  tieBreakers?: { criterion: string; direction: string }[],
+): string {
+  if (!tieBreakers || tieBreakers.length === 0) {
+    return 'score (desc) → solved (desc) → time taken (asc)';
+  }
+  return tieBreakers
+    .map(
+      (rule) =>
+        `${rule.criterion === 'penalty' ? 'time taken' : rule.criterion} (${rule.direction.toLowerCase()})`,
+    )
+    .join(' → ');
 }
 
 export function LeaderboardTable({
   entries: initialEntries,
   topK,
   competitionName,
+  competitionDescription,
   competitionSlug,
+  contestDate,
   snapshotVersion = null,
   isDraft,
   tieBreakers: initialTieBreakers,
@@ -34,24 +118,40 @@ export function LeaderboardTable({
   rounds: initialRounds = [],
   currentRound: initialCurrentRound = 1,
   viewingRound = 1,
+  initialQuery = '',
+  initialStatus = 'all',
 }: LeaderboardTableProps) {
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
+
   const [entries, setEntries] = useState(initialEntries);
-  const [tieBreakers, setTieBreakers] = useState<{ criterion: string; direction: string }[] | undefined>(
-    initialTieBreakers,
-  );
+  const [tieBreakers, setTieBreakers] = useState<
+    { criterion: string; direction: string }[] | undefined
+  >(initialTieBreakers);
   const [lastUpdated, setLastUpdated] = useState<string | undefined>(initialLastUpdated);
   const [rounds, setRounds] = useState<CachedRoundInfo[]>(initialRounds);
   const [currentRound, setCurrentRound] = useState<number>(initialCurrentRound);
+
+  const entriesRef = useRef(entries);
+  useEffect(() => {
+    entriesRef.current = entries;
+  }, [entries]);
   const versionRef = useRef<number | null>(snapshotVersion);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'QUALIFIED' | 'BOUNDARY'>('ALL');
-  const [isProjectorMode, setIsProjectorMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [statusFilter, setStatusFilter] = useState<LeaderboardStatusFilter>(initialStatus);
   const [autoRefresh, setAutoRefresh] = useState(!isDraft);
   const [rankDeltas, setRankDeltas] = useState<Map<string, number> | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [pdfState, setPdfState] = useState<'idle' | 'exporting' | 'error'>('idle');
+  const manualRefreshAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      manualRefreshAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!rankDeltas) return;
@@ -59,12 +159,17 @@ export function LeaderboardTable({
     return () => clearTimeout(timer);
   }, [rankDeltas]);
 
-  usePolling(autoRefresh, async (signal) => {
-    if (document.hidden) return;
-    try {
-      const update = await readLeaderboard({
-        comp: competitionSlug, round: viewingRound, currentRound, version: versionRef.current,
-      }, signal);
+  const fetchLatestStandings = useCallback(
+    async (signal: AbortSignal) => {
+      const update = await readLeaderboard(
+        {
+          comp: competitionSlug,
+          round: viewingRound,
+          currentRound,
+          version: versionRef.current,
+        },
+        signal,
+      );
       if (signal.aborted) return;
       setRefreshFailed(false);
       if (update.unchanged) return;
@@ -73,19 +178,16 @@ export function LeaderboardTable({
         return;
       }
       if (viewingRound === currentRound && update.currentRound > currentRound) {
-        router.push(competitionSlug ? `/leaderboard?comp=${encodeURIComponent(competitionSlug)}` : '/leaderboard');
+        router.push(
+          competitionSlug
+            ? `/leaderboard?comp=${encodeURIComponent(competitionSlug)}`
+            : '/leaderboard',
+        );
         router.refresh();
         return;
       }
 
-      const previousRanks = new Map(entries.map((row) => [row.external_id.toLowerCase(), row.overall_rank]));
-      const deltas = new Map<string, number>();
-      for (const row of update.entries) {
-        const handle = row.external_id.toLowerCase();
-        const previous = previousRanks.get(handle);
-        if (previous !== undefined && previous !== row.overall_rank) deltas.set(handle, previous - row.overall_rank);
-      }
-
+      const deltas = computeRankDeltas(entriesRef.current, update.entries);
       versionRef.current = update.snapshot.version;
       setRankDeltas(deltas.size ? deltas : null);
       setEntries(update.entries);
@@ -93,77 +195,91 @@ export function LeaderboardTable({
       setRounds(update.rounds);
       setCurrentRound(update.currentRound);
       setLastUpdated(update.snapshot.published_at || update.snapshot.generated_at);
+    },
+    [competitionSlug, currentRound, router, viewingRound],
+  );
+
+  usePolling(autoRefresh, async (signal) => {
+    if (document.hidden) return;
+    try {
+      await fetchLatestStandings(signal);
     } catch {
       if (!signal.aborted) setRefreshFailed(true);
     }
   });
 
-  const refreshLabel = !autoRefresh ? 'Auto-refresh off' : refreshFailed ? 'Auto-refresh retrying' : 'Auto-refresh on (5s)';
-
-  // Fullscreen helper
-  function toggleFullScreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
+  async function handleManualRefresh() {
+    manualRefreshAbortRef.current?.abort();
+    const controller = new AbortController();
+    manualRefreshAbortRef.current = controller;
+    setIsRefreshing(true);
+    try {
+      await fetchLatestStandings(controller.signal);
+    } catch {
+      if (!controller.signal.aborted) setRefreshFailed(true);
+    } finally {
+      if (!controller.signal.aborted) setIsRefreshing(false);
     }
   }
 
-  // Filtered entries
-  const filtered = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return entries.filter((item) => {
-      // Status filter
-      if (statusFilter === 'QUALIFIED' && item.qualification_status !== 'QUALIFIED') {
-        return false;
-      }
-      if (statusFilter === 'BOUNDARY' && item.qualification_status !== 'BOUNDARY_REVIEW') {
-        return false;
-      }
-      // Search filter
-      if (q) {
-        const matchesName = item.participant_name.toLowerCase().includes(q);
-        const matchesId = item.external_id.toLowerCase().includes(q);
-        if (!matchesName && !matchesId) {
-          return false;
-        }
-      }
-      return true;
-    });
-  }, [entries, statusFilter, searchQuery]);
+  function handleQueryChange(nextQuery: string) {
+    setSearchQuery(nextQuery);
+    syncFilterParams(nextQuery, statusFilter);
+  }
 
-  // Determine shared ranks (Olympic tie indicator)
+  function handleStatusChange(nextStatus: LeaderboardStatusFilter) {
+    setStatusFilter(nextStatus);
+    syncFilterParams(searchQuery, nextStatus);
+  }
+
+  function handleClearFilters() {
+    setSearchQuery('');
+    setStatusFilter('all');
+    syncFilterParams('', 'all');
+  }
+
+  function handleRoundChange(nextRound: number) {
+    const selected = rounds.find((r) => r.round_number === nextRound);
+    const params = new URLSearchParams();
+    if (competitionSlug) params.set('comp', competitionSlug);
+    if (selected && selected.status !== 'CURRENT') {
+      params.set('round', String(nextRound));
+    }
+    const qs = params.toString();
+    router.push(qs ? `/leaderboard?${qs}` : '/leaderboard');
+  }
+
+  const filtered = useMemo(
+    () => filterLeaderboardRows(entries, searchQuery, statusFilter),
+    [entries, searchQuery, statusFilter],
+  );
+
   const rankCounts = useMemo(() => {
     const counts = new Map<number, number>();
-    entries.forEach((e) => {
-      counts.set(e.overall_rank, (counts.get(e.overall_rank) || 0) + 1);
-    });
+    for (const row of entries) {
+      counts.set(row.overall_rank, (counts.get(row.overall_rank) ?? 0) + 1);
+    }
     return counts;
   }, [entries]);
 
-  // Top 3 for Podium
-  const podium = useMemo(() => {
-    const rank1 = entries.find((e) => e.overall_rank === 1);
-    const rank2 = entries.find((e) => e.overall_rank === 2);
-    const rank3 = entries.find((e) => e.overall_rank === 3);
-    return { rank1, rank2, rank3 };
-  }, [entries]);
-
   const hasBoundaryTies = useMemo(
-    () => entries.some((e) => e.qualification_status === 'BOUNDARY_REVIEW'),
-    [entries]
-  );
-
-  const qualifiedCount = useMemo(
-    () => entries.filter((e) => e.qualification_status === 'QUALIFIED').length,
-    [entries]
+    () => entries.some((row) => row.qualification_status === 'BOUNDARY_REVIEW'),
+    [entries],
   );
 
   const leadingScore = entries[0]?.total_score ?? 0;
 
-  // Client-side CSV export
+  const filterButtons = useMemo((): [LeaderboardStatusFilter, string][] => {
+    const base: [LeaderboardStatusFilter, string][] = [
+      ['all', 'All participants'],
+      ['qualified', 'Qualified'],
+    ];
+    if (hasBoundaryTies || statusFilter === 'boundary') {
+      base.push(['boundary', 'Boundary review']);
+    }
+    return base;
+  }, [hasBoundaryTies, statusFilter]);
+
   function handleExportCsv() {
     const headers = [
       'Rank',
@@ -173,30 +289,28 @@ export function LeaderboardTable({
       'Time Taken (HH:MM:SS)',
       'Qualification Status',
     ];
-
-    const rows = filtered.map((e) => [
-      e.overall_rank,
-      `"${e.external_id.replace(/"/g, '""')}"`,
-      `"${e.participant_name.replace(/"/g, '""')}"`,
-      e.total_score,
-      formatTimeTaken(e.penalty, ''),
-      e.qualification_status,
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,\uFEFF' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `${competitionName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_leaderboard.csv`
+    const rows = filtered.map((row) =>
+      [
+        row.overall_rank,
+        sanitizeCsvCell(row.external_id),
+        sanitizeCsvCell(row.participant_name),
+        row.total_score,
+        sanitizeCsvCell(formatTimeTaken(row.penalty, '')),
+        row.qualification_status,
+      ].join(','),
     );
+
+    const blob = new Blob([`\uFEFF${[headers.join(','), ...rows].join('\n')}`], {
+      type: 'text/csv;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${competitionName.toLowerCase().replace(/[^a-z0-9]/g, '_')}_leaderboard.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   }
 
   async function handleExportPdf() {
@@ -204,7 +318,12 @@ export function LeaderboardTable({
     try {
       const { exportLeaderboardPdf } = await import('@/lib/leaderboard/export-pdf');
       await exportLeaderboardPdf({
-        competitionName, round: viewingRound, isDraft, topK, rows: filtered, total: entries.length,
+        competitionName,
+        round: viewingRound,
+        isDraft,
+        topK,
+        rows: filtered,
+        total: entries.length,
       });
       setPdfState('idle');
     } catch {
@@ -216,648 +335,371 @@ export function LeaderboardTable({
     window.print();
   }
 
+  const liveStatus = isDraft
+    ? { dotClass: 'bg-warning', label: 'Draft preview' }
+    : !autoRefresh
+      ? { dotClass: 'bg-warning', label: 'Paused' }
+      : refreshFailed
+        ? { dotClass: 'bg-warning', label: 'Retrying' }
+        : { dotClass: 'live-dot bg-success', label: 'Live' };
+
   return (
-    <div className={`space-y-8 ${isProjectorMode ? 'projector-mode fixed inset-0 z-50 overflow-y-auto bg-black text-white p-8' : 'atlas-standings'}`}>
-      {/* Projector Header Bar */}
-      {isProjectorMode && (
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-zinc-800">
-          <div>
-            <span className="text-xs font-mono text-zinc-400">
-              Projector view &bull; {competitionName}
-            </span>
-            <h1 className="text-3xl font-medium tracking-tight text-white mt-1">
-              Live Standings
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              aria-pressed={autoRefresh}
-              onClick={() => setAutoRefresh(!autoRefresh)}
-              className={`px-3 py-2 rounded-lg text-xs font-medium font-mono border cursor-pointer ${
-                autoRefresh
-                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                  : 'bg-zinc-900 border-zinc-700 text-zinc-400 hover:text-white'
-              }`}
-            >
-              {refreshLabel}
-            </button>
-            <button
-              onClick={toggleFullScreen}
-              className="px-3 py-2 rounded-lg text-xs font-medium border border-zinc-700 bg-zinc-900 text-zinc-200 hover:text-white transition-colors"
-            >
-              Fullscreen
-            </button>
-            <button
-              onClick={() => setIsProjectorMode(false)}
-              className="px-3 py-2 rounded-lg text-xs font-medium border border-zinc-700 bg-zinc-800 text-zinc-300 hover:text-white transition-colors"
-            >
-              Exit projector
-            </button>
-          </div>
+    <div>
+      {/* Title & Round Controls */}
+      <div className="flex flex-wrap items-start justify-between gap-5">
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+            The CodeClash challenge
+          </p>
+          <h1 className="text-3xl font-bold sm:text-4xl">{competitionName}</h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {competitionDescription || 'Every lab. One ranking.'}
+            {contestDate ? <span> · {contestDate}</span> : null}
+            {isDraft ? (
+              <span className="ml-2 font-medium text-warning">· Draft preview</span>
+            ) : null}
+          </p>
         </div>
-      )}
 
-      {/* Draft Notification Badge */}
+        {rounds.length > 0 && (
+          <div className="flex items-center gap-3 no-print">
+            <label htmlFor="round" className="text-sm text-muted-foreground">
+              Round
+            </label>
+            <select
+              id="round"
+              value={viewingRound}
+              onChange={(event) => handleRoundChange(Number(event.target.value))}
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm font-medium"
+            >
+              {rounds.map((r) => (
+                <option key={r.round_number} value={r.round_number}>
+                  {r.status === 'CURRENT'
+                    ? `Round ${r.round_number}`
+                    : `Round ${r.round_number} (Completed)`}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Draft Notification Banner */}
       {isDraft && (
-        <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 text-xs flex justify-between items-center">
+        <div
+          role="status"
+          className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-xs"
+        >
           <div className="flex items-center gap-2">
-            <span className="size-2 rounded-sm bg-amber-500" />
-            <span className="font-medium">Draft preview mode</span>
-            <span className="text-zinc-600 dark:text-zinc-400">
-              &mdash; This consolidated ranking has not been publicly released yet.
+            <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
+            <span className="font-semibold">Draft preview mode</span>
+            <span className="text-muted-foreground">
+              — This consolidated ranking has not been publicly released yet.
             </span>
           </div>
-          <span className="text-xs font-mono">Unpublished draft</span>
-        </div>
-      )}
-
-      {/* Round Switcher (Current Leaderboard vs Greyed-Out Completed Rounds) */}
-      {rounds.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {rounds.map((r) => {
-            const isCurrent = r.status === 'CURRENT';
-            const isSelected = r.round_number === viewingRound;
-            const hrefParams = new URLSearchParams();
-            if (competitionSlug) hrefParams.set('comp', competitionSlug);
-            if (!isCurrent) hrefParams.set('round', String(r.round_number));
-            const qs = hrefParams.toString();
-            const href = qs ? `/leaderboard?${qs}` : '/leaderboard';
-
-            if (isCurrent) {
-              return (
-                <Link
-                  key={r.round_number}
-                  href={href}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
-                    isSelected
-                      ? isProjectorMode
-                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                        : 'atlas-positive bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                      : isProjectorMode
-                      ? 'border-emerald-500/30 bg-zinc-900 text-emerald-400 hover:bg-emerald-500/10'
-                      : 'border-emerald-500/25 bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/5'
-                  }`}
-                >
-                  <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Current Leaderboard (Round {r.round_number})</span>
-                </Link>
-              );
-            }
-
-            return (
-              <Link
-                key={r.round_number}
-                href={href}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                  isSelected
-                    ? isProjectorMode
-                      ? 'bg-zinc-800 border-zinc-600 text-zinc-200'
-                      : 'bg-zinc-200/80 dark:bg-zinc-800 border-zinc-400 dark:border-zinc-600 text-zinc-700 dark:text-zinc-200'
-                    : isProjectorMode
-                    ? 'bg-zinc-900/60 border-zinc-800 text-zinc-500 hover:text-zinc-300'
-                    : 'bg-zinc-100 dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500 hover:text-zinc-600 dark:hover:text-zinc-300'
-                }`}
-              >
-                <span>Round {r.round_number}</span>
-                <span className="text-[10px] uppercase tracking-wider opacity-75">Completed</span>
-              </Link>
-            );
-          })}
+          <span className="font-mono text-xs text-muted-foreground">Unpublished draft</span>
         </div>
       )}
 
       {/* Boundary Tie Warning Banner */}
       {hasBoundaryTies && (
-        <div className="atlas-review p-4 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400 text-xs flex items-center justify-between">
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-xs"
+        >
           <div className="flex items-center gap-2">
-            <span className="font-medium">Boundary review active:</span>
-            <span>Contestants share identical scores at the Top-{topK} cutoff threshold.</span>
+            <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
+            <span className="font-semibold">Boundary review active:</span>
+            <span className="text-muted-foreground">
+              Contestants share identical scores at the Top-{topK} cutoff threshold.
+            </span>
           </div>
-          <span className="atlas-review text-xs font-mono bg-rose-500/20 px-2 py-1 rounded">
+          <span className="rounded bg-warning/20 px-2 py-0.5 font-mono text-xs font-medium text-warning">
             Review required
           </span>
         </div>
       )}
 
-      {/* Live Standings Summary Strip */}
-      <div className={`grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x rounded-xl border ${
-        isProjectorMode
-          ? 'border-zinc-800 bg-zinc-900/90 divide-zinc-800 text-white'
-          : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 divide-zinc-200 dark:divide-zinc-800 text-zinc-900 dark:text-zinc-50'
-      }`}>
-        <div className="px-5 py-3.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Contestants
-          </div>
-          <div className="mt-1 text-xl font-semibold font-mono tabular-nums">
-            {entries.length}
-          </div>
+      {/* 3-Column Summary Strip */}
+      <div className="my-8 grid grid-cols-3 divide-x divide-border border-y border-border py-5">
+        <div>
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Users className="size-4" aria-hidden="true" />
+            Participants
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">{entries.length}</p>
         </div>
-        <div className="px-5 py-3.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Top-{topK} Qualified
-          </div>
-          <div className="mt-1 text-xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-            {qualifiedCount}
-          </div>
+        <div className="pl-4 sm:pl-8">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Trophy className="size-4" aria-hidden="true" />
+            Qualifying spots
+          </p>
+          <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">Top {topK}</p>
         </div>
-        <div className="px-5 py-3.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Leading Score
-          </div>
-          <div className="mt-1 text-xl font-semibold font-mono atlas-podium-score tabular-nums text-amber-600 dark:text-amber-400">
-            {leadingScore}
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            Feed Status
-          </div>
-          <div className="mt-1.5 flex items-center gap-2 text-sm font-medium">
-            {isDraft ? (
-              <>
-                <span className="size-2 rounded-full bg-amber-500" />
-                <span className="text-amber-600 dark:text-amber-400">Draft preview</span>
-              </>
-            ) : autoRefresh ? (
-              <>
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-emerald-600 dark:text-emerald-400">Live</span>
-              </>
-            ) : (
-              <>
-                <span className="size-2 rounded-full bg-zinc-400" />
-                <span className="text-zinc-500 dark:text-zinc-400">Sync paused</span>
-              </>
-            )}
-          </div>
+        <div className="pl-4 sm:pl-8">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Award className="size-4" aria-hidden="true" />
+            Leading score
+          </p>
+          <p className="mt-2 font-mono text-lg font-semibold tabular-nums sm:text-2xl">
+            {leadingScore.toLocaleString()}
+          </p>
         </div>
       </div>
 
-      {/* Podium Section (Rank 1, 2, 3) */}
-      {statusFilter === 'ALL' && !searchQuery && entries.length >= 3 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:items-end">
-          {[
-            {
-              rankNum: '02',
-              place: '2nd place',
-              label: 'Runner-up',
-              entry: podium.rank2,
-              orderClass: 'sm:order-1',
-              cardClass: isProjectorMode
-                ? 'border-slate-500/40 bg-zinc-900 text-white'
-                : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50',
-              accentClass: 'text-slate-600 dark:text-slate-300',
-              watermarkClass: isProjectorMode
-                ? 'text-slate-400/80'
-                : 'text-slate-400/85 dark:text-slate-300/75',
-              badgeClass: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border border-slate-500/20',
-              dividerClass: 'border-zinc-100 dark:border-zinc-800',
-              heightClass: 'sm:min-h-[212px]',
-              scoreSizeClass: 'text-3xl',
-              nameSizeClass: 'text-base sm:text-lg',
-            },
-            {
-              rankNum: '01',
-              place: '1st place',
-              label: 'Winner',
-              entry: podium.rank1,
-              orderClass: 'sm:order-2',
-              cardClass: isProjectorMode
-                ? 'border-amber-400/60 bg-amber-950/20 text-white'
-                : 'border-amber-500/50 bg-amber-500/[0.04] dark:bg-amber-950/15 text-zinc-900 dark:text-zinc-50',
-              accentClass: 'text-amber-600 dark:text-amber-400',
-              watermarkClass: isProjectorMode
-                ? 'text-amber-400/85'
-                : 'text-amber-500/80 dark:text-amber-400/80',
-              badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35',
-              dividerClass: 'border-amber-500/20',
-              heightClass: 'sm:min-h-[244px]',
-              scoreSizeClass: 'text-4xl',
-              nameSizeClass: 'text-lg sm:text-xl',
-            },
-            {
-              rankNum: '03',
-              place: '3rd place',
-              label: 'Third place',
-              entry: podium.rank3,
-              orderClass: 'sm:order-3',
-              cardClass: isProjectorMode
-                ? 'border-orange-500/35 bg-zinc-900 text-white'
-                : 'border-orange-300/80 dark:border-orange-900/60 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50',
-              accentClass: 'text-orange-600 dark:text-orange-400',
-              watermarkClass: isProjectorMode
-                ? 'text-orange-400/80'
-                : 'text-orange-400/85 dark:text-orange-400/75',
-              badgeClass: 'bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/20',
-              dividerClass: 'border-zinc-100 dark:border-zinc-800',
-              heightClass: 'sm:min-h-[192px]',
-              scoreSizeClass: 'text-3xl',
-              nameSizeClass: 'text-base sm:text-lg',
-            },
-          ].map(
-            (slot) =>
-              slot.entry && (
-                <div
-                  key={slot.place}
-                  className={`relative overflow-hidden rounded-xl border p-6 flex flex-col justify-between ${slot.orderClass} ${slot.heightClass} ${slot.cardClass}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none select-none absolute right-4 top-3 font-mono text-5xl font-semibold tracking-tighter leading-none ${slot.watermarkClass}`}
-                  >
-                    {slot.rankNum}
-                  </span>
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center gap-1.5 text-xs font-mono font-semibold ${slot.accentClass}`}>
-                        <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                          <path d="M4 22h16" />
-                          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
-                        </svg>
-                        {slot.place}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${slot.badgeClass}`}>
-                        {slot.label}
-                      </span>
-                    </div>
-                    <h3 className={`font-semibold mt-5 truncate pr-12 ${slot.nameSizeClass}`}>
-                      {slot.entry.participant_name}
-                    </h3>
-                    <p className="mt-1 text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                      @{slot.entry.external_id}
-                    </p>
-                  </div>
+      {/* Filter & Action Toolbar */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 no-print">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label="Search participants"
+              placeholder="Search name or handle…"
+              value={searchQuery}
+              onChange={(event) => handleQueryChange(event.target.value)}
+              className="h-10 pl-9 pr-10"
+            />
+            {searchQuery && (
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label="Clear search"
+                onClick={() => handleQueryChange('')}
+                className="absolute right-0.5 top-0.5"
+              >
+                <X aria-hidden="true" />
+              </Button>
+            )}
+          </div>
 
-                  <div className={`relative z-10 mt-6 pt-4 border-t ${slot.dividerClass} flex justify-between items-baseline gap-2`}>
-                    <div className={`atlas-podium-score ${slot.scoreSizeClass} font-semibold tabular-nums font-mono ${slot.accentClass}`}>
-                      {slot.entry.total_score}
-                    </div>
-                    <div className="text-right text-xs font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
-                      {formatTimeTaken(slot.entry.penalty)}
-                    </div>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Qualification filter">
+            {filterButtons.map(([value, label]) => (
+              <Button
+                key={value}
+                type="button"
+                variant={statusFilter === value ? 'secondary' : 'ghost'}
+                size="sm"
+                aria-pressed={statusFilter === value}
+                onClick={() => handleStatusChange(value)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+          >
+            <Download aria-hidden="true" />
+            Export CSV
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleExportPdf()}
+            disabled={pdfState === 'exporting' || filtered.length === 0}
+          >
+            <FileText aria-hidden="true" />
+            {pdfState === 'exporting' ? 'Preparing PDF…' : 'Export PDF'}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handlePrint}
+            className="hidden sm:inline-flex"
+          >
+            <Printer aria-hidden="true" />
+            Print
+          </Button>
+          {pdfState === 'error' && (
+            <span role="alert" className="text-xs text-destructive">
+              PDF download failed. Retry Export PDF.
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Status Row */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+        <span>
+          {filtered.length} {filtered.length === 1 ? 'participant' : 'participants'} · Round{' '}
+          {viewingRound}
+        </span>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex items-center gap-1.5">
+            <span className={`size-1.5 rounded-full ${liveStatus.dotClass}`} aria-hidden="true" />
+            {liveStatus.label}
+          </span>
+          {lastUpdated && (
+            <span className="hidden sm:inline" suppressHydrationWarning>
+              Updated {new Date(lastUpdated).toLocaleTimeString()}
+            </span>
+          )}
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="no-print"
+            aria-pressed={!autoRefresh}
+            title={autoRefresh ? 'Pause updates' : 'Resume updates'}
+            aria-label={autoRefresh ? 'Pause updates' : 'Resume updates'}
+            onClick={() => setAutoRefresh((prev) => !prev)}
+          >
+            {autoRefresh ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="no-print"
+            disabled={isRefreshing}
+            title="Refresh scores"
+            aria-label="Refresh scores"
+            onClick={() => void handleManualRefresh()}
+          >
+            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Standings List */}
+      <div role="table" aria-label="Participant standings" className="border-y border-border">
+        <div
+          role="row"
+          className={`hidden ${DESKTOP_GRID_COLS} gap-3 border-b border-border bg-secondary/50 px-4 py-3 text-xs text-muted-foreground md:grid`}
+        >
+          {['Rank', 'Participant', 'Set', 'Solved', 'Time', 'Score', 'Status'].map((title) => (
+            <span role="columnheader" key={title}>
+              {title}
+            </span>
+          ))}
+        </div>
+
+        {filtered.map((row, index) => {
+          const handleKey = row.external_id.toLowerCase();
+          const delta = rankDeltas?.get(handleKey) ?? 0;
+          const isTied = (rankCounts.get(row.overall_rank) ?? 0) > 1;
+          const solvedText = formatSolvedCount(row.problems_solved);
+          const timeText = formatTimeTaken(row.penalty);
+          const mobileMeta =
+            row.problems_solved !== null && Number.isFinite(row.problems_solved)
+              ? `${solvedText} solved`
+              : timeText;
+          const nextRow = index < filtered.length - 1 ? filtered[index + 1] : null;
+          const showCutoffDivider =
+            statusFilter === 'all' &&
+            !searchQuery.trim() &&
+            row.qualification_status !== 'NOT_QUALIFIED' &&
+            nextRow !== null &&
+            nextRow.qualification_status === 'NOT_QUALIFIED';
+
+          return (
+            <motion.div
+              layout={!reducedMotion}
+              transition={{ duration: 0.55 }}
+              key={handleKey}
+            >
+              <div
+                role="row"
+                data-participant={handleKey}
+                className={`grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-2 py-4 ${DESKTOP_GRID_COLS} md:px-4 ${delta > 0 ? 'bg-highlight/40' : ''}`}
+              >
+                <div role="cell" className="flex items-center gap-1">
+                  <RankBadge rank={row.overall_rank} isTied={isTied} />
+                  <RankDelta delta={delta} />
+                </div>
+
+                <div role="cell" className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{row.participant_name}</p>
+                  <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
+                    @{row.external_id}
+                  </p>
+                  <div className="mt-2 md:hidden">
+                    <QualificationStatusBadge status={row.qualification_status} topK={topK} />
                   </div>
                 </div>
-              )
-          )}
-        </div>
-      )}
 
-      {/* Control Bar: Search, Status Filter, Projector Toggle, Export */}
-      <div className={`rounded-xl border p-3.5 sm:p-4 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3 no-print ${
-        isProjectorMode
-          ? 'border-zinc-800 bg-zinc-900'
-          : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
-      }`}>
-        {/* Search */}
-        <div className="flex-1 max-w-md relative">
-          <svg
-            className="size-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name or handle..."
-            aria-label="Search contestants by name or handle"
-            className={`w-full h-9 text-xs sm:text-sm rounded-lg border pl-10 pr-14 placeholder-zinc-400 focus:outline-none focus:border-indigo-600 ${
-              isProjectorMode
-                ? 'border-zinc-700 bg-zinc-800 text-white'
-                : 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 text-zinc-900 dark:text-zinc-100'
-            }`}
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-xs cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
+                <span
+                  role="cell"
+                  className="hidden truncate font-mono text-sm text-muted-foreground md:block"
+                  title={row.set_name}
+                >
+                  {row.set_code || row.set_name}
+                </span>
 
-        {/* View Toggles & Actions */}
-        <div className="flex flex-wrap items-center gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-zinc-100 dark:border-zinc-800">
-          {/* Segmented Filter */}
-          <div className={`compact-button-group inline-flex ${
-            isProjectorMode
-              ? 'border-zinc-700 bg-zinc-950'
-              : 'border-zinc-200 dark:border-zinc-800 bg-zinc-100/80 dark:bg-zinc-950/60'
-          }`}>
-            <button
-              aria-pressed={statusFilter === 'ALL'}
-              onClick={() => setStatusFilter('ALL')}
-              className={`px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                statusFilter === 'ALL'
-                  ? isProjectorMode
-                    ? 'bg-zinc-800 text-white'
-                    : 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 shadow-xs'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
+                <span role="cell" className="hidden font-mono text-sm tabular-nums md:block">
+                  {solvedText}
+                </span>
+
+                <span
+                  role="cell"
+                  className="hidden font-mono text-sm tabular-nums text-muted-foreground md:block"
+                >
+                  {timeText}
+                </span>
+
+                <div role="cell" className="text-right md:text-left">
+                  <p className="font-mono text-base font-semibold tabular-nums text-primary">
+                    {row.total_score.toLocaleString()}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground md:hidden">{mobileMeta}</p>
+                </div>
+
+                <div role="cell" className="hidden md:block">
+                  <QualificationStatusBadge status={row.qualification_status} topK={topK} />
+                </div>
+              </div>
+
+              {showCutoffDivider && (
+                <div className="flex items-center justify-center gap-3 border-y border-brand/40 bg-accent/40 py-2 text-xs font-medium text-primary">
+                  <span className="h-px w-8 bg-brand/40" aria-hidden="true" />
+                  <span>Top {topK} qualification cut-off</span>
+                  <span className="h-px w-8 bg-brand/40" aria-hidden="true" />
+                </div>
+              )}
+            </motion.div>
+          );
+        })}
+
+        {filtered.length === 0 && (
+          <div className="py-16 text-center">
+            <Search className="mx-auto mb-4 size-6 text-muted-foreground" aria-hidden="true" />
+            <h2 className="font-semibold">No participants found</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              No standings match this search and filter.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-5"
+              onClick={handleClearFilters}
             >
-              All
-            </button>
-            <button
-              aria-pressed={statusFilter === 'QUALIFIED'}
-              onClick={() => setStatusFilter(statusFilter === 'QUALIFIED' ? 'ALL' : 'QUALIFIED')}
-              className={`px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                statusFilter === 'QUALIFIED'
-                  ? 'atlas-positive bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              Top {topK} only
-            </button>
-            {hasBoundaryTies && (
-              <button
-                aria-pressed={statusFilter === 'BOUNDARY'}
-                onClick={() => setStatusFilter(statusFilter === 'BOUNDARY' ? 'ALL' : 'BOUNDARY')}
-                className={`atlas-review-filter px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                  statusFilter === 'BOUNDARY'
-                    ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                    : 'text-rose-600 dark:text-rose-400 hover:bg-rose-500/10'
-                }`}
-              >
-                Boundary ties
-              </button>
-            )}
+              Clear filters
+            </Button>
           </div>
-
-          <button
-            aria-pressed={autoRefresh}
-            onClick={() => setAutoRefresh(!autoRefresh)}
-            className={`h-9 px-3 rounded-lg text-xs font-medium border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-              autoRefresh
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
-                : 'border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-            }`}
-            title="Toggle continuous 5s leaderboard auto-refresh"
-          >
-            {autoRefresh && <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />}
-            {refreshLabel}
-          </button>
-
-          {!isProjectorMode && (
-            <button
-              onClick={() => setIsProjectorMode(true)}
-              className="h-9 px-3 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer inline-flex items-center gap-1.5"
-              title="Toggle auditorium projector view"
-            >
-              <svg className="size-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <path d="M8 21h8M12 17v4" />
-              </svg>
-              Projector view
-            </button>
-          )}
-
-          <button
-            onClick={handleExportCsv}
-            className="h-9 px-3 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer inline-flex items-center gap-1.5"
-            title="Download CSV"
-          >
-            <svg className="size-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Export CSV
-          </button>
-
-          <button
-            onClick={handleExportPdf}
-            disabled={pdfState === 'exporting' || filtered.length === 0}
-            className="h-9 px-3 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default inline-flex items-center gap-1.5"
-            title="Download the displayed standings as a PDF"
-          >
-            <svg className="size-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M8 12h8M8 16h6" />
-            </svg>
-            {pdfState === 'exporting' ? 'Preparing PDF…' : 'Export PDF'}
-          </button>
-
-          <button
-            onClick={handlePrint}
-            className="h-9 px-3 rounded-lg text-xs font-medium border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer hidden sm:inline-flex items-center gap-1.5"
-            title="Print view"
-          >
-            <svg className="size-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            Print
-          </button>
-          {pdfState === 'error' && (
-            <span role="alert" className="text-xs text-rose-700 dark:text-rose-300">
-              PDF download failed. Select Export PDF to retry.
-            </span>
-          )}
-        </div>
+        )}
       </div>
 
-      {/* Main Standings Table */}
-      <div className={`overflow-x-auto rounded-xl border ${
-        isProjectorMode
-          ? 'border-zinc-800 bg-zinc-950 text-white'
-          : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900'
-      }`}>
-        <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left">
-          <thead className={isProjectorMode ? 'bg-zinc-900/95 text-xs font-medium text-zinc-400 sticky top-0 z-10' : 'atlas-table-heading bg-zinc-50/95 dark:bg-zinc-800/80 text-xs font-medium text-zinc-500 dark:text-zinc-400 backdrop-blur-xs'}>
-            <tr>
-              <th className="px-6 py-3.5 w-24">Rank</th>
-              <th className="px-6 py-3.5">Contestant</th>
-              <th className="px-6 py-3.5 text-right">Score</th>
-              <th className="px-6 py-3.5 text-right">Time Taken</th>
-              <th className="px-6 py-3.5 text-center">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 text-sm">
-            {filtered.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-6 py-12 text-center text-zinc-500 text-xs">
-                  No contestants match your current filters.
-                </td>
-              </tr>
-            ) : (
-              filtered.map((item, index) => {
-                const isTied = (rankCounts.get(item.overall_rank) || 0) > 1;
-                const isQualified = item.qualification_status === 'QUALIFIED';
-                const isBoundary = item.qualification_status === 'BOUNDARY_REVIEW';
-                const prevItem = index > 0 ? filtered[index - 1] : null;
-                const showCutoffDivider =
-                  statusFilter === 'ALL' &&
-                  !searchQuery &&
-                  prevItem !== null &&
-                  prevItem.qualification_status !== 'NOT_QUALIFIED' &&
-                  item.qualification_status === 'NOT_QUALIFIED';
-                const rankDelta = rankDeltas?.get(item.external_id.toLowerCase()) ?? 0;
-                const movementClass =
-                  rankDelta > 0
-                    ? 'animate-rank-climb'
-                    : rankDelta < 0
-                    ? 'animate-rank-drop'
-                    : '';
-
-                return (
-                  <Fragment key={item.external_id.toLowerCase()}>
-                    {showCutoffDivider && (
-                      <tr className={isProjectorMode ? 'bg-zinc-900/80' : 'bg-zinc-50 dark:bg-zinc-950/60'}>
-                        <td colSpan={5} className="px-6 py-2">
-                          <div className="flex items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                            <span className="flex-1 h-px bg-emerald-500/30" />
-                            <span>Top {topK} Qualification Cutoff</span>
-                            <span className="flex-1 h-px bg-emerald-500/30" />
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                    <tr
-                      className={`atlas-standings-row transition-colors ${movementClass} ${
-                        isBoundary
-                          ? 'bg-rose-500/5 hover:bg-rose-500/10'
-                          : isQualified
-                          ? isProjectorMode
-                            ? 'bg-emerald-950/20 hover:bg-emerald-950/40'
-                            : 'bg-emerald-500/[0.03] hover:bg-emerald-500/[0.06]'
-                          : isProjectorMode
-                          ? 'hover:bg-zinc-900/60'
-                          : 'hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40'
-                      }`}
-                    >
-                      {/* Rank */}
-                      <td className="px-6 py-4 font-mono font-medium">
-                        <div className="inline-flex items-center gap-1.5">
-                          {item.overall_rank === 1 ? (
-                            <span className="inline-flex items-center px-2 py-1 atlas-rank rounded-md text-xs font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                              {isTied ? '=1' : '1'}
-                            </span>
-                          ) : item.overall_rank === 2 ? (
-                            <span className="inline-flex items-center px-2 py-1 atlas-rank rounded-md text-xs font-semibold bg-slate-500/10 text-slate-700 dark:text-slate-200 border border-slate-400/30">
-                              {isTied ? '=2' : '2'}
-                            </span>
-                          ) : item.overall_rank === 3 ? (
-                            <span className="inline-flex items-center px-2 py-1 atlas-rank rounded-md text-xs font-semibold bg-orange-500/10 text-orange-700 dark:text-orange-300 border border-orange-500/25">
-                              {isTied ? '=3' : '3'}
-                            </span>
-                          ) : (
-                            <span className="atlas-rank text-zinc-500 dark:text-zinc-400 font-mono text-xs tabular-nums">
-                              {isTied ? `=${item.overall_rank}` : `#${item.overall_rank}`}
-                            </span>
-                          )}
-                          {rankDelta > 0 && (
-                            <span
-                              className="atlas-movement inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                              title={`Climbed ${rankDelta} position(s)`}
-                            >
-                              <svg className="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="m18 15-6-6-6 6" />
-                              </svg>
-                              {rankDelta}
-                            </span>
-                          )}
-                          {rankDelta < 0 && (
-                            <span
-                              className="atlas-movement inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30"
-                              title={`Dropped ${Math.abs(rankDelta)} position(s)`}
-                            >
-                              <svg className="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="m6 9 6 6 6-6" />
-                              </svg>
-                              {Math.abs(rankDelta)}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Contestant */}
-                      <td className="px-6 py-4">
-                        <div className="min-w-0">
-                          <div className={`font-medium truncate ${isProjectorMode ? 'text-white text-base' : 'text-zinc-900 dark:text-zinc-100'}`}>
-                            {item.participant_name}
-                          </div>
-                          <div className="mt-0.5 text-xs font-mono text-zinc-500 dark:text-zinc-400 truncate">
-                            @{item.external_id}
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Total Score */}
-                      <td className="px-6 py-4 text-right">
-                        <span className={`font-mono font-semibold tabular-nums ${isProjectorMode ? 'text-2xl text-white' : 'text-base text-zinc-900 dark:text-zinc-50'}`}>
-                          {item.total_score}
-                        </span>
-                      </td>
-
-                      {/* Time Taken */}
-                      <td className="px-6 py-4 text-right font-mono text-xs tabular-nums text-zinc-500 dark:text-zinc-400">
-                        {formatTimeTaken(item.penalty)}
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4 text-center">
-                        {isBoundary ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-md atlas-review text-xs font-medium bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
-                            Boundary tie
-                          </span>
-                        ) : isQualified ? (
-                          <span className="inline-flex items-center px-2 py-1 rounded-md atlas-positive text-xs font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                            Top {topK} qualified
-                          </span>
-                        ) : (
-                          <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                            Participant
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  </Fragment>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Footer Summary */}
-      <div className={`flex flex-col sm:flex-row justify-between items-center text-xs px-2 gap-4 ${
-        isProjectorMode ? 'text-zinc-400' : 'text-zinc-500 dark:text-zinc-400'
-      }`}>
-        <div>
-          Showing <span className="font-medium text-zinc-900 dark:text-zinc-200">{filtered.length}</span> of{' '}
-          <span className="font-medium text-zinc-900 dark:text-zinc-200">{entries.length}</span> contestants.
-          {lastUpdated && (
-            <span className="ml-2 font-mono" suppressHydrationWarning>
-              Snapshot generated: {new Date(lastUpdated).toLocaleTimeString()}
-            </span>
-          )}
-        </div>
-        <div className="text-xs font-mono">
-          {tieBreakers && tieBreakers.length > 0 ? (
-            <span>
-              Tiebreakers:{' '}
-              {tieBreakers
-                .map((t) => `${t.criterion === 'penalty' ? 'time taken' : t.criterion} (${t.direction.toLowerCase()})`)
-                .join(' → ')}
-            </span>
-          ) : (
-            <span>Tiebreakers: score (desc) &rarr; solved (desc) &rarr; time taken (asc)</span>
-          )}
-        </div>
+      {/* Tiebreaker & Summary Footer */}
+      <div className="mt-6 flex flex-col items-start justify-between gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center">
+        <p>
+          Showing <span className="font-medium text-foreground">{filtered.length}</span> of{' '}
+          <span className="font-medium text-foreground">{entries.length}</span> participants.
+        </p>
+        <p className="font-mono text-xs">Tiebreakers: {formatTieBreakers(tieBreakers)}</p>
       </div>
     </div>
   );
