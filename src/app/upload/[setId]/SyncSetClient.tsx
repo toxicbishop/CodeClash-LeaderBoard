@@ -71,7 +71,7 @@ export default function SyncSetClient({
       }
       if (result.error) {
         setMessage({ text: result.error, type: 'error' });
-        return RETRY_INTERVAL_MS;
+        return Math.max(RETRY_INTERVAL_MS, result.retryAfterMs ?? 0);
       }
       recordSync();
       if (result.autoSyncStatus === 'PENDING') {
