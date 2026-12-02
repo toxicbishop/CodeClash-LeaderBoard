@@ -118,6 +118,7 @@ export function ProjectorView({
 
   const entriesRef = useRef<CachedLeaderboardRow[]>(entries);
   const versionRef = useRef<number | null>(snapshotVersion);
+  const seenLeaderVersionRef = useRef(0);
 
   useEffect(() => {
     entriesRef.current = entries;
@@ -153,22 +154,20 @@ export function ProjectorView({
   }, []);
 
   const toggleWaitingView = useCallback(() => {
-    setWaiting((prev) => {
-      const next = !prev;
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        if (next) {
-          params.set('view', 'waiting');
-        } else {
-          params.delete('view');
-        }
-        const qs = params.toString();
-        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-        window.history.replaceState(null, '', nextUrl);
+    const next = !waiting;
+    setWaiting(next);
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (next) {
+        params.set('view', 'waiting');
+      } else {
+        params.delete('view');
       }
-      return next;
-    });
-  }, []);
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [waiting]);
 
   useEffect(() => {
     const changed = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -261,7 +260,9 @@ export function ProjectorView({
   });
 
   useEffect(() => {
-    if (leaderVersion === 0 || reduced || isWaitingView) return;
+    if (seenLeaderVersionRef.current === leaderVersion) return;
+    seenLeaderVersionRef.current = leaderVersion;
+    if (reduced || isWaitingView) return;
     let cancelled = false;
     void import('canvas-confetti').then(({ default: confetti }) => {
       if (!cancelled) {

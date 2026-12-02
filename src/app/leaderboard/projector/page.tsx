@@ -76,7 +76,7 @@ export default async function LeaderboardProjectorPage({ searchParams }: Project
         />
       )}
       <ProjectorView
-        key={`${activeComp?.competition_id ?? 'none'}-${data.viewingRound}-${data.status}`}
+        key={`${activeComp?.competition_id ?? 'none'}-${data.viewingRound}-${data.status}-${hasStandings ? 'ready' : 'empty'}`}
         entries={hasStandings ? data.entries : []}
         topK={activeComp?.top_k ?? 0}
         competitionName={activeComp?.competition_name ?? null}
