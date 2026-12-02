@@ -24,10 +24,10 @@ Visual preview of the administrator sign-in portal and the competition overview 
 
 | Role | Primary Route | Core Capabilities |
 | --- | --- | --- |
-| **Super Admin** | `/admin` | Provision competitions, create multi-round contest sets, review submissions, approve/reject uploads, configure tie-breaking rules, trigger unified rankings, and publish leaderboards. |
+| **Super Admin** | `/admin` | Provision competitions, create multi-round contest sets, import participant rosters, review submissions, approve/reject uploads, configure tie-breaking rules, trigger unified rankings, and publish leaderboards. |
 | **Master Lab Admin** | `/upload` | Access contest sets per round, ingest results via live HackerRank API auto-sync (5 s) or spreadsheet upload (CSV/Excel), validate participant entries, and submit for Super Admin approval. |
-| **HOD / Principal** | `/monitor` | Real-time institutional monitoring dashboard to oversee event progress, participation metrics, and approved leaderboards without editing permissions. |
-| **Public / Participants** | `/leaderboard` | View real-time published leaderboards with per-round tabs, contest-specific rankings, and Top-K qualifiers with tie-breaking breakdowns. |
+| **HOD / Principal** | `/leaderboard` | Sign in via `/login` for institutional oversight of live published leaderboards, round snapshots, and qualification standings without editing permissions. |
+| **Public / Participants** | `/`, `/leaderboard`, `/leaderboard/projector` | Explore the CodeClash landing page (`/`), search/filter live standings by qualification status (`?q=`, `?status=`), switch rounds, export CSV/PDF/Print (`/leaderboard`), and project dark-mode hall rankings with auto-pagination, waiting screen, and news ticker (`/leaderboard/projector`). |
 
 The centralized Version 2 architecture uses one **Master Lab Admin** to ingest independent contest-set results per round, while the **Super Admin** oversees approval, ranking configuration, and publication. Submissions are securely stored in Supabase with row-level security. Participant records are validated and scores are merged across sets and rounds into a unified leaderboard.
 
@@ -38,7 +38,7 @@ The centralized Version 2 architecture uses one **Master Lab Admin** to ingest i
 
 ![System Architecture](docs/assets/System-Architecture.png)
 
-The system uses the Next.js App Router with React Server Components and Server Actions, Supabase (PostgreSQL + Auth + Row-Level Security), and Tailwind CSS. The request proxy middleware refreshes Supabase sessions on every request. Protected pages load data exclusively through the server-side Supabase client. All database schema changes are versioned as PostgreSQL migrations in `supabase/migrations/`. Papa Parse handles CSV ingestion; `read-excel-file` processes Excel workbooks.
+The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Server Components and Server Actions, Supabase (PostgreSQL + Auth + Row-Level Security), and Tailwind CSS v4 (OKLCH design tokens with `Inter` and `JetBrains Mono` self-hosted via `next/font/google`). Interactive leaderboard motion and hall-display effects use Framer Motion, Lucide icons, and `canvas-confetti`. The request proxy (`src/proxy.ts`) enforces media allowlisting and refreshes Supabase sessions on protected routes. All database schema changes are versioned as PostgreSQL migrations in `supabase/migrations/`. Papa Parse handles CSV ingestion, `read-excel-file` processes Excel workbooks, and `pdfmake` generates downloadable PDF standings.
 
 ## Multi-Round Contest Sets
 
@@ -93,7 +93,9 @@ The Lab Admin page and the public leaderboard both auto-sync against the HackerR
    ```
 
 5. **Open the application:**
-   Navigate to [http://localhost:3000](http://localhost:3000) and sign in using the administrator credentials configured in `.env.local`.
+   - Public landing page: [http://localhost:3000](http://localhost:3000)
+   - Live leaderboard & projector view: [http://localhost:3000/leaderboard](http://localhost:3000/leaderboard) and [http://localhost:3000/leaderboard/projector](http://localhost:3000/leaderboard/projector)
+   - Administrator sign-in: [http://localhost:3000/login](http://localhost:3000/login) using the credentials configured in `.env.local`.
 
 ### Rotate the main admin password
 
@@ -108,13 +110,13 @@ Competition administrators provision lab accounts. Public sign-up is disabled in
 ```text
 src/
 ├── app/
-│   ├── layout.tsx & globals.css       Root layout and theme styling
-│   ├── page.tsx                       Landing page and role-based redirect
-│   ├── login/                         Unified role-based authentication portal
+│   ├── layout.tsx & globals.css       Root layout (Inter & JetBrains Mono fonts) and OKLCH + Atlas theme tokens
+│   ├── page.tsx                       Public CodeClash landing page and competition overview
+│   ├── login/                         Administrator authentication portal and role-based redirects
 │   ├── admin/                         Super Admin console
 │   │   ├── page.tsx                   Competition dashboard & status overview
 │   │   ├── actions.ts                 Server actions for competitions, sets, and approvals
-│   │   ├── competitions/              Competition creation, multi-round contest set management, upload reviews
+│   │   ├── competitions/              Competition creation, roster imports, multi-round sets, upload reviews
 │   │   │   ├── [id]/sets/new/         Add contest set form with per-round slug inputs
 │   │   │   └── [id]/rules/            Configurable tie-breaking rules engine
 │   │   └── users/                     Account provisioning (Super Admin, Master Lab Admin, HOD, Principal)
@@ -122,28 +124,37 @@ src/
 │   │   ├── page.tsx                   Contest set selection overview (grouped by round)
 │   │   ├── [setId]/                   Live HackerRank auto-sync (5 s) & spreadsheet upload client
 │   │   └── actions.ts                 Server actions for file ingestion and HackerRank fetch
-│   ├── leaderboard/                   Public unified competition leaderboard
-│   ├── competitions/[slug]/leaderboard/  Per-competition leaderboard with round tabs & auto-refresh (5 s)
-│   ├── monitor/                       Read-only institutional monitoring dashboard
+│   ├── leaderboard/                   Public live standings (`?comp=`, `?round=`, `?q=`, `?status=`)
+│   │   ├── page.tsx                   Server-rendered leaderboard shell with WaitForStandings
+│   │   ├── live-updates.tsx           Versioned + namesRevision polling helper
+│   │   └── projector/                 Dark hall projector display (`?view=standings|waiting`, 10/page, ticker, confetti)
+│   ├── competitions/[slug]/leaderboard/  Per-competition standings table (`LeaderboardTable.tsx`) & exports
+│   ├── api/leaderboard/               Versioned cached leaderboard polling endpoint
 │   └── api/competitions/[id]/export/  CSV export endpoint for competition rankings
-├── components/                        Shared layout, navigation, and footer components
+├── components/                        Shared layout, UI primitives, and leaderboard components
 │   ├── AdminNav.tsx                   Super Admin navigation bar
 │   ├── FatFooter.tsx                  Comprehensive platform footer
-│   └── ThemeToggle.tsx                Dark / light theme toggle
+│   ├── HomeContestButton.tsx          Client smooth-scroll trigger for landing page
+│   ├── ThemeSelect.tsx                System / Light / Dark theme selector
+│   ├── leaderboard/ranking.tsx        RankBadge, RankDelta, and QualificationStatusBadge
+│   └── ui/                            Button and Input UI primitives
 ├── lib/
 │   ├── auth/                          Role-based access guards (requireSuperAdmin, requireMasterLabAdmin, etc.)
+│   ├── format/                        CSV sanitization (`csv.ts`) and duration formatting (`time.ts`)
 │   ├── hackerrank/                    HackerRank REST API client, SSRF protection, and entry validation
-│   ├── leaderboard/                   Cache, publish, and round-aware snapshot helpers
+│   ├── leaderboard/                   Cache, PDF export, publish, roster import, and view-helper modules
 │   ├── ranking/                       Consolidated ranking engine, Top-K calculation, and tie-breakers
-│   └── supabase/                      Browser, server, session, and service-role Supabase clients
-├── proxy.ts                           Edge-compatible Next.js request proxy / middleware
+│   ├── supabase/                      Browser, server, session, and service-role Supabase clients
+│   └── utils.ts                       Tailwind class-merging (`cn`) helper
+├── proxy.ts                           Next.js 16 request proxy (media allowlist & auth checks)
 └── types/database.ts                  TypeScript definitions for database schema, roles, and round support
 
 supabase/
 ├── migrations/                        Versioned PostgreSQL schema migrations and RLS policies
 │   ├── 20261121000000_v2_centralized_schema.sql   Core v2 schema
-│   └── 20261128000000_multi_round_support.sql     round_number column, updated uniqueness constraints
-├── tests/                             Database integration & RLS permission tests (68 tests)
+│   ├── 20261128000000_multi_round_support.sql     round_number column, updated uniqueness constraints
+│   └── 20261202000000_participant_roster.sql      Participant roster import support
+├── tests/                             Database integration & RLS permission tests
 └── config.toml                        Local Supabase stack configuration
 ```
 
@@ -155,8 +166,8 @@ supabase/
 | `pnpm typecheck` | Generate Next.js route types and run the TypeScript compiler. |
 | `pnpm build` | Create the production build using Webpack. |
 | `pnpm start` | Serve the production build after `pnpm build`. |
-| `pnpm test:signin` | Start the production build on port 3100 and verify the competition admin sign-in flow in Chromium. |
-| `pnpm test:permissions` | Check role and account-status enforcement in admin server actions (68 cases). |
+| `pnpm test:signin` | Start the production build on port 3100 and verify the competition admin sign-in flow at `/login` in Chromium. |
+| `pnpm test:permissions` | Run Vitest unit tests (13 files, 104 tests covering permissions, ranking, CSV/roster, security, and leaderboard helpers). |
 | `supabase test db` | Exercise upload row-level security against a migrated local Supabase database. |
 
 To run the sign-in test locally, use the local Supabase setup above, run `pnpm build`, and install Chromium with `pnpm exec playwright install chromium`. The test reads the admin credentials from the environment or `.env.local`.
