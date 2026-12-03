@@ -132,6 +132,7 @@ export function LeaderboardTable({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pdfState, setPdfState] = useState<'idle' | 'exporting' | 'error'>('idle');
   const manualRefreshAbortRef = useRef<AbortController | null>(null);
+  const latestRequestRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -147,17 +148,24 @@ export function LeaderboardTable({
 
   const fetchLatestStandings = useCallback(
     async (signal: AbortSignal) => {
-      const update = await readLeaderboard(
-        {
-          comp: competitionSlug,
-          round: viewingRound,
-          currentRound,
-          version: versionRef.current,
-          namesRevision: namesRevisionRef.current,
-        },
-        signal,
-      );
-      if (signal.aborted) return;
+      const request = ++latestRequestRef.current;
+      let update;
+      try {
+        update = await readLeaderboard(
+          {
+            comp: competitionSlug,
+            round: viewingRound,
+            currentRound,
+            version: versionRef.current,
+            namesRevision: namesRevisionRef.current,
+          },
+          signal,
+        );
+      } catch {
+        if (!signal.aborted && request === latestRequestRef.current) setRefreshFailed(true);
+        return;
+      }
+      if (signal.aborted || request !== latestRequestRef.current) return;
       setRefreshFailed(false);
       if (update.unchanged) return;
       if (update.status !== 'PUBLISHED' || !update.snapshot) {
@@ -188,12 +196,8 @@ export function LeaderboardTable({
   );
 
   usePolling(autoRefresh, async (signal) => {
-    if (document.hidden) return;
-    try {
-      await fetchLatestStandings(signal);
-    } catch {
-      if (!signal.aborted) setRefreshFailed(true);
-    }
+    if (document.hidden || manualRefreshAbortRef.current) return;
+    await fetchLatestStandings(signal);
   });
 
   async function handleManualRefresh() {
@@ -203,10 +207,11 @@ export function LeaderboardTable({
     setIsRefreshing(true);
     try {
       await fetchLatestStandings(controller.signal);
-    } catch {
-      if (!controller.signal.aborted) setRefreshFailed(true);
     } finally {
-      if (!controller.signal.aborted) setIsRefreshing(false);
+      if (!controller.signal.aborted) {
+        manualRefreshAbortRef.current = null;
+        setIsRefreshing(false);
+      }
     }
   }
 

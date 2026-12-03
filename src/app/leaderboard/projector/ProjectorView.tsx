@@ -215,7 +215,7 @@ export function ProjectorView({
     return () => window.clearInterval(interval);
   }, [scrollPaused, isWaitingView, reduced, pages]);
 
-  usePolling(!isDraft && status === 'PUBLISHED' && entries.length > 0, async (signal) => {
+  usePolling(!isDraft && status === 'PUBLISHED' && snapshotVersion !== null, async (signal) => {
     if (document.hidden) return;
     try {
       const update = await readLeaderboard(
@@ -257,7 +257,7 @@ export function ProjectorView({
       setLastUpdated(update.snapshot.published_at || update.snapshot.generated_at);
 
       const newsText = buildUpdateNews(previous, update.entries, viewingRound, leaderChanged, deltas);
-      if (newsText) setLiveNews(newsText);
+      setLiveNews(newsText);
       if (leaderChanged) setLeaderVersion((v) => v + 1);
     } catch {
       if (!signal.aborted) setRefreshFailed(true);
