@@ -1,4 +1,4 @@
-import { revalidatePath, updateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/server';
 import { computeRankings } from '@/lib/ranking/engine';
 import { LEADERBOARD_CACHE_TAG } from '@/lib/leaderboard/cache';
@@ -24,7 +24,7 @@ export interface SnapshotResult {
 export async function createCompetitionSnapshot(
   competitionId: string,
   actorUserId: string,
-  options: { publishImmediately: boolean; auditAction?: string; roundNumber?: number },
+  options: { publishImmediately: boolean; auditAction?: string; roundNumber?: number; syncLease?: { setId: string; token: string } },
 ): Promise<SnapshotResult> {
   const adminClient = createAdminClient();
   const targetRound =
@@ -132,7 +132,7 @@ export async function createCompetitionSnapshot(
           },
         ];
 
-  if (partError || !participants || participants.length === 0) {
+  if (partError || !participants || (participants.length === 0 && !options.syncLease)) {
     return { error: 'No approved submissions found to consolidate.' };
   }
 
@@ -183,7 +183,8 @@ export async function createCompetitionSnapshot(
     competition.top_k,
   );
 
-  const { data, error } = await adminClient.rpc('save_ranked_snapshot', {
+  const { data, error } = await adminClient.rpc(options.syncLease ? 'save_synced_snapshot' : 'save_ranked_snapshot', {
+    ...(options.syncLease ? { p_set: options.syncLease.setId, p_token: options.syncLease.token } : {}),
     p_competition: competitionId,
     p_round: targetRound,
     p_actor: actorUserId,
@@ -199,7 +200,7 @@ export async function createCompetitionSnapshot(
   revalidatePath(`/admin/competitions/${competitionId}`);
   revalidatePath('/monitor');
   if (options.publishImmediately) {
-    updateTag(LEADERBOARD_CACHE_TAG);
+    revalidateTag(LEADERBOARD_CACHE_TAG, { expire: 0 });
     revalidatePath('/leaderboard');
   }
 

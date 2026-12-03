@@ -204,8 +204,17 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
 
 #### 3. Ingestion Phase (Immediately After Each Round Ends)
 - **Master Lab Admin** logs in at `/login` (redirects to `/upload`).
-- Keep the authenticated upload dashboard open to sync approved sets from HackerRank. An open set detail page can also sync its own approved set.
-- Confirm sync count and last sync timestamp are updating in the lab page.
+- With background sync configured, verify the per-set **Last successful sync** in the upload portal. Approved live sets continue syncing after staff close their tabs. Without background sync, keep the upload dashboard open.
+
+#### Enable background HackerRank sync
+
+1. Apply the database migrations, including `20261203000000_background_sync.sql`.
+2. Generate a random secret (for example, `openssl rand -hex 32`). Set it as the server-only `HACKERRANK_SYNC_SECRET` in the app environment and redeploy.
+3. In Supabase Vault, save the same value as `hackerrank_sync_secret`. Save the full production endpoint URL, such as `https://your-domain.example/api/jobs/hackerrank-sync`, as `hackerrank_sync_url`.
+4. Run [the scheduler SQL](../../supabase/jobs/hackerrank-sync.sql) once in the Supabase SQL editor. It installs the five-second job. Running it again updates the same named job.
+5. Approve a set, close the admin tabs, and change a score in a test contest. The public projector should update after the worker publishes and the projector polls.
+
+Each tick dispatches one due set per competition. Slow requests, retries and multiple sets can extend the interval for an individual set. Cancellation, ending the leaderboard, or advancing to a newer published round removes the affected sets from the schedule. To disable the job, run `select cron.unschedule('hackerrank-live-sync');` and remove the app secret to restore browser-driven syncing.
 
 #### 4. Review & Cross-Set Collision Check
 - **Super Admin** opens `/admin/competitions/[id]`.

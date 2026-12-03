@@ -44,7 +44,7 @@ The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Serv
 
 Each contest set (e.g., Set A, Set B) can span **multiple rounds**. When adding a contest set, the Super Admin selects the number of rounds using the pill selector (1–4) and provides a distinct HackerRank slug for each round. The database enforces uniqueness per `(competition_id, round_number, set_code)`.
 
-The Lab Admin page and the public leaderboard both auto-sync against the HackerRank API every **5 seconds** when Auto-Sync is active. Round tabs on the leaderboard show completed rounds as greyed-out and the active round with a live pulse indicator.
+The public leaderboard polls published snapshots every **5 seconds**. Enable [background HackerRank sync](docs/production-deployment-guide.md#enable-background-hackerrank-sync) to import approved live sets while admin tabs are closed. Installations without the scheduler use the open upload dashboard or set page. Round tabs on the leaderboard show completed rounds as greyed-out and the active round with a live pulse indicator.
 
 ## Local development
 

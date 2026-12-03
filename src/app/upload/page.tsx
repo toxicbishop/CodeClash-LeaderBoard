@@ -4,6 +4,7 @@ import EmptyStateIcon from '@/components/EmptyStateIcon';
 import { FatFooter } from '@/components/FatFooter';
 import { isValidUuid } from '@/lib/validation/uuid';
 import { LabAddSetForm } from './LabAddSetForm';
+import { BackgroundSyncStatus } from './BackgroundSyncStatus';
 import { DashboardAutoSync, type DashboardSyncSetItem } from './DashboardAutoSync';
 import type { AutoSyncStatus } from '@/types/database';
 import Link from 'next/link';
@@ -23,10 +24,11 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
   const { data: competitions } = await supabase
     .from('competitions')
     .select(
-      'competition_id, competition_name, contest_date, top_k, status, created_at, contest_sets(set_id, round_number, set_name, set_code, hackerrank_slug, lab_incharge_name, auto_sync_status, uploads(upload_id, status, record_count, upload_version, uploaded_at))',
+      'competition_id, competition_name, contest_date, top_k, status, created_at, contest_sets(set_id, round_number, set_name, set_code, hackerrank_slug, lab_incharge_name, auto_sync_status, sync_succeeded_at, sync_error, uploads(upload_id, status, record_count, upload_version, uploaded_at))',
     )
     .order('created_at', { ascending: false });
 
+  const backgroundSync = Boolean(process.env.HACKERRANK_SYNC_SECRET);
   const allCompetitions = competitions ?? [];
   const competition =
     (requestedCompId && isValidUuid(requestedCompId)
@@ -134,7 +136,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
             />
 
             {/* Automatic Multi-Set Sync Runner */}
-            <DashboardAutoSync
+            {backgroundSync ? <BackgroundSyncStatus /> : <DashboardAutoSync
               sets={
                 [
                   ...((competition.contest_sets as {
@@ -163,7 +165,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                     };
                   })
               }
-            />
+            />}
 
             {/* Contest set sync cards */}
             <div>
@@ -177,6 +179,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                   {[...(competition.contest_sets as {
                     set_id: string; round_number?: number; set_name: string; set_code: string; hackerrank_slug: string;
                     lab_incharge_name?: string | null; auto_sync_status?: string;
+                    sync_succeeded_at: string | null; sync_error: string | null;
                     uploads: { upload_id: string; status: string; record_count: number | null; upload_version: number; uploaded_at: string }[]
                   }[])]
                     .sort((a, b) => (a.round_number ?? 1) - (b.round_number ?? 1) || a.set_code.localeCompare(b.set_code))
@@ -224,10 +227,16 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                           </span>
                         </div>
 
+                        {backgroundSync && (
+                          <div className="mb-2 text-xs text-muted-foreground">
+                            Last successful sync: {set.sync_succeeded_at ? new Date(set.sync_succeeded_at).toLocaleString() : 'Awaiting first successful sync'}
+                            {set.sync_error && <p className="text-destructive">{set.sync_error}</p>}
+                          </div>
+                        )}
                         {latest && (
                           <div className="text-xs text-zinc-500 space-y-0.5 mb-4">
                             <div>{latest.record_count ?? 0} participants synced · v{latest.upload_version}</div>
-                            <div>Last synced: {new Date(latest.uploaded_at).toLocaleString()}</div>
+                            <div>Last upload: {new Date(latest.uploaded_at).toLocaleString()}</div>
                           </div>
                         )}
 

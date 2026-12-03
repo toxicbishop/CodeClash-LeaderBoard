@@ -711,27 +711,10 @@ export async function endLeaderboard(competitionId: string): Promise<ActionRespo
     return { error: 'Competition not found.' };
   }
 
-  // Archive any currently published snapshots so /leaderboard no longer serves them
-  const { error: snapErr } = await adminClient
-    .from('leaderboard_snapshots')
-    .update({ status: 'SUPERSEDED' })
-    .eq('competition_id', competitionId)
-    .eq('status', 'PUBLISHED');
-
-  if (snapErr) {
-    return { error: `Failed to end leaderboard snapshots: ${snapErr.message}` };
-  }
-
-  // Revert competition status from PUBLISHED to APPROVED so sets/rules can be adjusted or a new snapshot published
-  const { error: compUpdateErr } = await adminClient
-    .from('competitions')
-    .update({ status: 'APPROVED' })
-    .eq('competition_id', competitionId)
-    .eq('status', 'PUBLISHED');
-
-  if (compUpdateErr) {
-    return { error: `Failed to update competition status: ${compUpdateErr.message}` };
-  }
+  const { error: endError } = await adminClient.rpc('end_published_leaderboard', {
+    p_competition: competitionId,
+  });
+  if (endError) return { error: endError.message };
 
   await adminClient.from('audit_logs').insert({
     user_id: user.id,

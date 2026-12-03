@@ -135,7 +135,11 @@ function setupLabSession(
     error: null,
   });
 
+  const rpc = vi.fn(async (name: string) => ({
+    data: name === 'claim_contest_sync' ? true : null, error: null,
+  }));
   serviceClient.mockReturnValue({
+    rpc,
     from: vi.fn((table: string) => {
       if (table === 'contest_sets') {
         return {
@@ -169,7 +173,7 @@ function setupLabSession(
     }),
   });
 
-  return { contestSetsUpdate, uploadsInsert, uploadsUpdate, retireEarlier };
+  return { contestSetsUpdate, uploadsInsert, uploadsUpdate, retireEarlier, rpc };
 }
 
 describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
@@ -194,7 +198,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
   it('stages PENDING_APPROVAL without auto-publishing when auto_sync_status is PENDING', async () => {
     const setId = crypto.randomUUID();
     const compId = crypto.randomUUID();
-    const { uploadsInsert, uploadsUpdate } = setupLabSession({
+    const { uploadsInsert, rpc } = setupLabSession({
       set_id: setId,
       competition_id: compId,
       set_name: 'Set A',
@@ -215,7 +219,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     expect(res.pendingApproval).toBe(true);
     expect(res.autoPublished).toBe(false);
     expect(uploadsInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'SYNCING' }));
-    expect(uploadsUpdate).toHaveBeenCalledWith({ status: 'PENDING_APPROVAL' });
+    expect(rpc).toHaveBeenCalledWith('finalize_contest_upload', expect.objectContaining({ p_set: setId, p_status: 'PENDING_APPROVAL' }));
     expect(publishSnapshotMock).not.toHaveBeenCalled();
   });
 
@@ -223,7 +227,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     const setId = crypto.randomUUID();
     const compId = crypto.randomUUID();
     const superAdminId = crypto.randomUUID();
-    const { uploadsInsert, uploadsUpdate } = setupLabSession({
+    const { uploadsInsert, rpc } = setupLabSession({
       set_id: setId,
       competition_id: compId,
       set_name: 'Set A',
@@ -248,11 +252,12 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     expect(res.success).toBe(true);
     expect(res.autoPublished).toBe(true);
     expect(uploadsInsert).toHaveBeenCalledWith(expect.objectContaining({ status: 'SYNCING' }));
-    expect(uploadsUpdate).toHaveBeenCalledWith({ status: 'APPROVED' });
+    expect(rpc).toHaveBeenCalledWith('finalize_contest_upload', expect.objectContaining({ p_set: setId, p_status: 'APPROVED' }));
     expect(publishSnapshotMock).toHaveBeenCalledWith(compId, superAdminId, {
       publishImmediately: true,
       auditAction: 'LEADERBOARD_AUTO_PUBLISHED',
       roundNumber: 1,
+      syncLease: { setId, token: expect.any(String) },
     });
   });
 
@@ -421,6 +426,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
       publishImmediately: true,
       auditAction: 'LEADERBOARD_AUTO_PUBLISHED',
       roundNumber: 2,
+      syncLease: { setId, token: expect.any(String) },
     });
   });
 

@@ -86,12 +86,12 @@ sequenceDiagram
 * The Master Lab Admin signs in and accesses `/upload`.
 * The dashboard displays dedicated upload slots for every configured `(set, round)` combination.
 * For each slot, the lab admin requests Super Admin approval to enable auto-sync.
-* Once approved (`auto_sync_status = 'APPROVED'`), the client polls the HackerRank REST API every **5 seconds**:
+* Once approved (`auto_sync_status = 'APPROVED'`), the configured background job checks for due sets every **5 seconds** and runs the same import as the upload portal:
   * Fetches leaderboard pages from `https://www.hackerrank.com/rest/contests/{slug}/leaderboard`.
   * Validates scores and participant handles.
   * Deduplicates within-round entries: keeps the entry with the smallest penalty if the same participant appears twice.
   * Writes normalized results to Supabase and invalidates the leaderboard cache.
-* Sync count and last sync timestamp are displayed live on the lab page.
+* The upload portal shows each set's last successful check, including checks where scores stayed the same. Without the background job configured, the upload dashboard or set page drives sync while open.
 
 ### 4. File Upload (Alternative Ingestion Method)
 * **Asynchronous Uploads:** Files may be uploaded in **any order** (e.g., Set C and Set D first, followed by Set A and Set B).
