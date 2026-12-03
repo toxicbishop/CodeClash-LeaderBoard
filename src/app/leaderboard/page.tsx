@@ -79,18 +79,19 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
   const initialQuery = resolvedParams?.q ?? '';
   const initialStatus = normalizeStatusParam(resolvedParams?.status);
 
+  const data =
+    requestedRound !== undefined
+      ? await getCachedLeaderboardData(requestedSlug, requestedRound)
+      : await getCachedLeaderboardData(requestedSlug);
+
   const projectorParams = new URLSearchParams();
-  if (requestedSlug) projectorParams.set('comp', requestedSlug);
+  const projectorSlug = data.competition?.slug ?? requestedSlug;
+  if (projectorSlug) projectorParams.set('comp', projectorSlug);
   if (requestedRound !== undefined) projectorParams.set('round', String(requestedRound));
   const projectorQs = projectorParams.toString();
   const projectorHref = projectorQs
     ? `/leaderboard/projector?${projectorQs}`
     : '/leaderboard/projector';
-
-  const data =
-    requestedRound !== undefined
-      ? await getCachedLeaderboardData(requestedSlug, requestedRound)
-      : await getCachedLeaderboardData(requestedSlug);
 
   const waitForStandings = (
     <WaitForStandings

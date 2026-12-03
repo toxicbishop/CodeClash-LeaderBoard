@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { WaitForStandings } from '@/app/leaderboard/live-updates';
 import { getCachedLeaderboardData } from '@/lib/leaderboard/cache';
@@ -59,25 +60,29 @@ export default async function LeaderboardProjectorPage({ searchParams }: Project
       : await getCachedLeaderboardData(requestedSlug);
 
   const activeComp = data.competition;
+  if (!requestedSlug && activeComp) {
+    const params = new URLSearchParams({ comp: activeComp.slug });
+    if (requestedRound !== undefined) params.set('round', String(requestedRound));
+    if (initialView === 'waiting') params.set('view', 'waiting');
+    redirect(`/leaderboard/projector?${params}`);
+  }
   const currentSnapshot = data.snapshot;
   const isDraft = currentSnapshot?.status === 'DRAFT';
-  const hasStandings = Boolean(currentSnapshot && data.entries.length > 0);
   const formattedContestDate = formatContestDate(activeComp?.contest_date);
 
   return (
     <>
-      {!hasStandings && (
+      {!currentSnapshot && (
         <WaitForStandings
           slug={requestedSlug}
           round={requestedRound}
           currentRound={data.currentRound}
-          version={currentSnapshot?.version}
           status={data.status}
         />
       )}
       <ProjectorView
-        key={`${activeComp?.competition_id ?? 'none'}-${data.viewingRound}-${data.status}-${hasStandings ? 'ready' : 'empty'}`}
-        entries={hasStandings ? data.entries : []}
+        key={`${activeComp?.competition_id ?? 'none'}-${data.viewingRound}-${data.status}-${currentSnapshot ? 'published' : 'waiting'}`}
+        entries={data.entries}
         topK={activeComp?.top_k ?? 0}
         competitionName={activeComp?.competition_name ?? null}
         contestDate={formattedContestDate}
