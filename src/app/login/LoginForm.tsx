@@ -31,6 +31,7 @@ export function LoginForm() {
               id="email"
               name="email"
               type="text"
+              placeholder="Username"
               autoComplete="username"
               required
               className="block w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
@@ -50,6 +51,7 @@ export function LoginForm() {
               id="password"
               name="password"
               type={passwordVisible ? 'text' : 'password'}
+              placeholder="Password"
               autoComplete="current-password"
               required
               className="block w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-4 pr-12 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 [&::-ms-reveal]:hidden"

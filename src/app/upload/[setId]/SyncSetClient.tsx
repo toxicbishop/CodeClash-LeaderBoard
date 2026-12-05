@@ -10,6 +10,7 @@ import { POLL_INTERVAL_MS, RETRY_INTERVAL_MS, usePolling } from '@/lib/use-polli
 import type { AutoSyncStatus } from '@/types/database';
 
 interface SyncSetClientProps {
+  backgroundSync: boolean;
   setId: string;
   defaultSlug: string;
   defaultInchargeName: string;
@@ -20,6 +21,7 @@ interface SyncSetClientProps {
 }
 
 export default function SyncSetClient({
+  backgroundSync,
   setId,
   defaultSlug,
   defaultInchargeName,
@@ -37,7 +39,7 @@ export default function SyncSetClient({
   const [autoSyncStatus, setAutoSyncStatus] = useState<AutoSyncStatus>(initialAutoSyncStatus);
   const [rejectionReason, setRejectionReason] = useState<string | null>(initialRejectionReason);
   const [isWaitingApproval, setIsWaitingApproval] = useState(initialAutoSyncStatus === 'PENDING' && hasPendingUpload);
-  const [isAutoSyncing, setIsAutoSyncing] = useState(initialAutoSyncStatus === 'APPROVED');
+  const [isAutoSyncing, setIsAutoSyncing] = useState(!backgroundSync && initialAutoSyncStatus === 'APPROVED');
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [syncCount, setSyncCount] = useState(0);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export default function SyncSetClient({
     }
   }, syncStartDelay);
 
-  usePolling(isWaitingApproval, async (signal) => {
+  usePolling(isWaitingApproval && !backgroundSync, async (signal) => {
     const result = await getContestSetSyncStatus(setId);
     if (signal.aborted) return;
     if (result.error) {
@@ -147,7 +149,7 @@ export default function SyncSetClient({
       if (result.autoSyncStatus === 'APPROVED') {
         setAutoSyncStatus('APPROVED');
         setSyncStartDelay(POLL_INTERVAL_MS);
-        setIsAutoSyncing(true);
+        setIsAutoSyncing(!backgroundSync);
         setMessage({ text: `Synced ${result.recordsCount} participants. Live Auto-Sync is active.`, type: 'success' });
       } else {
         setAutoSyncStatus('PENDING');
@@ -304,7 +306,7 @@ export default function SyncSetClient({
           : autoSyncStatus === 'REJECTED'
           ? 'Re-send Approval Request & Auto-Sync'
           : autoSyncStatus === 'APPROVED'
-          ? 'Start Live Auto-Sync'
+          ? (backgroundSync ? 'Sync now' : 'Start Live Auto-Sync')
           : 'Send Approval Request & Auto-Sync'}
       </button>
     </form>

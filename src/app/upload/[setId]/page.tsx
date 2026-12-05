@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireMasterLabAdmin } from '@/lib/auth/guards';
 import type { AutoSyncStatus } from '@/types/database';
+import { BackgroundSyncStatus } from '../BackgroundSyncStatus';
 import SyncSetClient from './SyncSetClient';
 import { FatFooter } from '@/components/FatFooter';
 
@@ -19,7 +20,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
     supabase
       .from('contest_sets')
       .select(
-        'set_id, competition_id, round_number, set_name, set_code, hackerrank_slug, hr_session_cookie, lab_incharge_name, auto_sync_status, auto_sync_rejection_reason, created_at, competitions(competition_name)',
+        'set_id, competition_id, round_number, set_name, set_code, hackerrank_slug, hr_session_cookie, lab_incharge_name, auto_sync_status, auto_sync_rejection_reason, sync_succeeded_at, sync_error, created_at, competitions(competition_name)',
       )
       .eq('set_id', setId)
       .single(),
@@ -33,6 +34,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
 
   if (!set) notFound();
 
+  const backgroundSync = Boolean(process.env.HACKERRANK_SYNC_SECRET);
   const hasSavedCookie = Boolean(set.hr_session_cookie);
   const latest = uploads?.[0];
 
@@ -87,8 +89,16 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
             <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 mb-4">
               Lab Credentials &amp; Auto-Sync
             </h2>
+            {backgroundSync && (
+              <div className="mb-4 space-y-2 text-xs text-muted-foreground">
+                <BackgroundSyncStatus />
+                <p>Last successful sync: {set.sync_succeeded_at ? new Date(set.sync_succeeded_at).toLocaleString() : 'Awaiting first successful sync'}</p>
+                {set.sync_error && <p className="text-destructive">{set.sync_error}</p>}
+              </div>
+            )}
             <SyncSetClient
-              key={set.set_id}
+              backgroundSync={backgroundSync}
+              key={backgroundSync ? set.set_id + set.auto_sync_status : set.set_id}
               hasPendingUpload={latest?.status === 'PENDING_APPROVAL'}
               setId={set.set_id}
               defaultSlug={set.hackerrank_slug}

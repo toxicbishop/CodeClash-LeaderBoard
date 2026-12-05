@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
-  updateTag: vi.fn(),
+  revalidateTag: vi.fn(),
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
 }));
