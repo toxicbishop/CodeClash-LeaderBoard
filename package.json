@@ -38,7 +38,7 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/canvas-confetti": "^1.9.0",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.11",
     "@types/papaparse": "^5.5.2",
     "@types/pdfmake": "^0.3.5",
     "@types/react": "^19.3.3",
