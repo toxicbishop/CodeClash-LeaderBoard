@@ -1,0 +1,38 @@
+# Dependencies & build artifacts
+node_modules
+.next
+out
+build
+coverage
+test-results
+*.tsbuildinfo
+next-env.d.ts
+
+# Version control & CI
+.git
+.github
+
+# Local secrets & environment files
+.env*
+!.env.example
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Local Supabase runtime state
+supabase/.temp
+supabase/.branches
+supabase/snippets
+
+# Docs, screenshots & agent tooling
+docs
+shots
+.agents
+.claude
+.codex
+.impeccable
+.vercel
+skills-lock.json
