@@ -334,7 +334,8 @@
 .atlas-dashboard .atlas-metrics { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-block: 1px solid var(--atlas-line); }
 .atlas-dashboard .atlas-metrics > div { padding: 1rem 1.5rem 1rem 0; border-right: 1px solid var(--atlas-line); border-radius: 0; border-block: 0; border-left: 0; background: transparent; box-shadow: none; }
 .atlas-dashboard .atlas-metrics > div + div { padding-left: 1.5rem; }
-.atlas-dashboard .atlas-metrics > div:last-child { border-right: 0; }
+.atlas-dashboard .atlas-metrics > div:first-child { padding-left: 1.5rem; border-left: 1px solid var(--atlas-line); }
+.atlas-dashboard .atlas-metrics > div:last-child { border-right: 1px solid var(--atlas-line); }
 .atlas-dashboard .atlas-metrics > div > p { font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .atlas-dashboard .atlas-approvals { margin: 0; padding: 1.25rem; border-radius: 14px; box-shadow: none; }
 .atlas-dashboard .atlas-approvals > div > div > div { box-shadow: none; }
@@ -421,27 +422,20 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 .atlas-login-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
-  min-height: calc(100vh - 6rem);
+  min-height: 100vh;
+  min-height: 100svh;
 }
 .atlas-login-story {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: clamp(2rem, 6vw, 6rem);
-  color: #f8fafc;
-  background: oklch(0.379 0.146 265.5);
+  color: var(--foreground);
+  background: var(--background);
+  border-right: 1px solid var(--border);
 }
 .atlas-login-story h1 { max-width: 15ch; font-size: clamp(2.75rem, 5.5vw, 5.5rem); line-height: 0.98; letter-spacing: -0.04em; }
 .atlas-login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; color: var(--foreground); background: var(--background); }
-
-:where(:root) {
-  @variant dark {
-    .atlas-login-story {
-      background: var(--card);
-      border-right: 1px solid var(--border);
-    }
-  }
-}
 
 @media (max-width: 960px) {
   .atlas-dashboard > .atlas-lab-assignment { grid-row: auto; }
@@ -455,7 +449,8 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
   .atlas-dashboard .atlas-metrics { grid-template-columns: 1fr; }
   .atlas-dashboard .atlas-metrics > div,
   .atlas-dashboard .atlas-metrics > div + div { padding: 1rem 0; border-right: 0; border-bottom: 1px solid var(--atlas-line); }
-  .atlas-dashboard .atlas-metrics > div:last-child { border-bottom: 0; }
+  .atlas-dashboard .atlas-metrics > div:first-child { padding-left: 0; border-left: 0; }
+  .atlas-dashboard .atlas-metrics > div:last-child { border-right: 0; border-bottom: 0; }
   .atlas-login-layout { grid-template-columns: 1fr; }
   .atlas-login-story { min-height: 17rem; padding: 2rem 1.5rem; }
   .atlas-login-story h1 { font-size: clamp(2.5rem, 12vw, 4.25rem); }
