@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireMasterLabAdmin } from '@/lib/auth/guards';
 import { createAdminClient } from '@/lib/supabase/server';
 import { extractContestSlug } from '@/lib/hackerrank/client';
-import { runContestSync, type SyncResponse } from '@/lib/hackerrank/sync';
+import { isContestSyncOpen, runContestSync, type SyncResponse } from '@/lib/hackerrank/sync';
 import { isValidUuid } from '@/lib/validation/uuid';
 import { encryptSecret } from '@/lib/security/encryption';
 import { checkRateLimit } from '@/lib/security/rate-limit';
@@ -114,6 +114,7 @@ export async function upsertLabContestSetAction(
 }
 
 export async function getContestSetSyncStatus(setId: string): Promise<{
+  syncEnded?: boolean;
   autoSyncStatus?: AutoSyncStatus;
   rejectionReason?: string | null;
   error?: string;
@@ -127,7 +128,7 @@ export async function getContestSetSyncStatus(setId: string): Promise<{
   const adminClient = createAdminClient();
   const { data, error } = await adminClient
     .from('contest_sets')
-    .select('auto_sync_status, auto_sync_rejection_reason')
+    .select('competition_id, auto_sync_status, auto_sync_rejection_reason')
     .eq('set_id', setId)
     .maybeSingle();
 
@@ -135,6 +136,7 @@ export async function getContestSetSyncStatus(setId: string): Promise<{
     return { error: 'Contest set not found.' };
   }
 
+  if (!await isContestSyncOpen(data.competition_id)) return { syncEnded: true };
   return {
     autoSyncStatus: (data.auto_sync_status as AutoSyncStatus | undefined) ?? 'PENDING',
     rejectionReason: data.auto_sync_rejection_reason ?? null,
@@ -154,7 +156,7 @@ export async function syncContestSetFromHackerRank(
     return { error: 'Invalid contest set ID.' };
   }
 
-  // Rate limiting per user + contest set: 24 syncs per 60 seconds (supports 5s auto-sync across multiple sets)
+  // Rate limit manual requests and browser polling per user and contest set.
   const rateLimit = checkRateLimit('hr_sync', `${user.id}:${setId}`, 24, 60000);
   if (!rateLimit.success) {
     const waitSec = Math.max(1, Math.ceil(rateLimit.resetMs / 1000));

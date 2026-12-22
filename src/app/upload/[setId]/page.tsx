@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireMasterLabAdmin } from '@/lib/auth/guards';
+import { isContestSyncOpen } from '@/lib/hackerrank/sync';
 import type { AutoSyncStatus } from '@/types/database';
 import { BackgroundSyncStatus } from '../BackgroundSyncStatus';
 import SyncSetClient from './SyncSetClient';
@@ -34,6 +35,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
 
   if (!set) notFound();
 
+  const syncOpen = await isContestSyncOpen(set.competition_id);
   const backgroundSync = Boolean(process.env.HACKERRANK_SYNC_SECRET);
   const hasSavedCookie = Boolean(set.hr_session_cookie);
   const latest = uploads?.[0];
@@ -91,12 +93,12 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
             </h2>
             {backgroundSync && (
               <div className="mb-4 space-y-2 text-xs text-muted-foreground">
-                <BackgroundSyncStatus />
+                {syncOpen && <BackgroundSyncStatus />}
                 <p>Last successful sync: {set.sync_succeeded_at ? new Date(set.sync_succeeded_at).toLocaleString() : 'Awaiting first successful sync'}</p>
                 {set.sync_error && <p className="text-destructive">{set.sync_error}</p>}
               </div>
             )}
-            <SyncSetClient
+            {syncOpen ? <SyncSetClient
               backgroundSync={backgroundSync}
               key={backgroundSync ? set.set_id + set.auto_sync_status : set.set_id}
               hasPendingUpload={latest?.status === 'PENDING_APPROVAL'}
@@ -106,7 +108,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
               initialAutoSyncStatus={((set.auto_sync_status as AutoSyncStatus | undefined) ?? 'PENDING')}
               initialRejectionReason={set.auto_sync_rejection_reason ?? null}
               hasSavedCookie={hasSavedCookie}
-            />
+            /> : <p className="text-sm text-muted-foreground">HackerRank sync has ended for this competition.</p>}
           </div>
         </div>
 

@@ -16,7 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { readLeaderboard } from '@/app/leaderboard/live-updates';
+import { readLeaderboard, useStandingsUpdates } from '@/app/leaderboard/live-updates';
 import {
   QualificationStatusBadge,
   RankBadge,
@@ -32,9 +32,9 @@ import {
   formatTimeTaken,
   type LeaderboardStatusFilter,
 } from '@/lib/leaderboard/view-helpers';
-import { usePolling } from '@/lib/use-polling';
 
 interface LeaderboardTableProps {
+  competitionId: string;
   entries: CachedLeaderboardRow[];
   topK: number;
   competitionName: string;
@@ -89,6 +89,7 @@ function formatTieBreakers(
 }
 
 export function LeaderboardTable({
+  competitionId,
   entries: initialEntries,
   topK,
   competitionName,
@@ -195,8 +196,8 @@ export function LeaderboardTable({
     [competitionSlug, currentRound, router, viewingRound],
   );
 
-  usePolling(autoRefresh, async (signal) => {
-    if (document.hidden || manualRefreshAbortRef.current) return;
+  useStandingsUpdates(autoRefresh, competitionId, async (signal) => {
+    if (manualRefreshAbortRef.current) return;
     await fetchLatestStandings(signal);
   });
 

@@ -6,7 +6,7 @@ import {
   getContestSetSyncStatus,
   syncContestSetFromHackerRank,
 } from '@/app/upload/actions';
-import { RETRY_INTERVAL_MS, usePolling } from '@/lib/use-polling';
+import { SYNC_INTERVAL_MS, usePolling } from '@/lib/use-polling';
 import type { AutoSyncStatus } from '@/types/database';
 
 export interface DashboardSyncSetItem {
@@ -38,6 +38,10 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
   usePolling(!isPaused && hasWork, async (signal) => {
     const nextErrors: Record<string, string> = {};
     let needsRefresh = false;
+    function stopSync() {
+      setIsPaused(true);
+      router.refresh();
+    }
     setIsSyncing(true);
 
     try {
@@ -50,6 +54,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
         retryAt.current.delete(set.set_id);
         try {
           const result = await syncContestSetFromHackerRank(set.set_id);
+          if (result.syncEnded) return stopSync();
           if (result.retryAfterMs) retryAt.current.set(set.set_id, Date.now() + result.retryAfterMs);
           if (result.error) nextErrors[set.set_id] = result.error;
           if (result.autoSyncStatus && result.autoSyncStatus !== 'APPROVED') needsRefresh = true;
@@ -63,6 +68,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
         if (signal.aborted) return;
         try {
           const result = await getContestSetSyncStatus(set.set_id);
+          if (result.syncEnded) return stopSync();
           if (result.error) nextErrors[set.set_id] = result.error;
           if (result.autoSyncStatus && result.autoSyncStatus !== 'PENDING') needsRefresh = true;
         } catch (error) {
@@ -77,11 +83,10 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
         setLastSyncedAt(new Date().toLocaleTimeString());
       }
       if (needsRefresh) router.refresh();
-      if (Object.keys(nextErrors).length > 0) return RETRY_INTERVAL_MS;
     } finally {
       setIsSyncing(false);
     }
-  }, 0);
+  }, 0, SYNC_INTERVAL_MS);
 
   if (!hasWork) return null;
   const errorEntries = sets.filter((set) => errors[set.set_id]);
@@ -106,7 +111,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
                 : approvedSets.length > 0
                 ? isSyncing
                   ? `Syncing ${approvedSets.length} live ${approvedSets.length === 1 ? 'set' : 'sets'} with HackerRank...`
-                  : `Dashboard Auto-Sync active — syncing ${approvedSets.length} approved ${approvedSets.length === 1 ? 'set' : 'sets'} every 5s`
+                  : `Dashboard Auto-Sync active — syncing ${approvedSets.length} approved ${approvedSets.length === 1 ? 'set' : 'sets'} every 30s`
                 : `Waiting for Super Admin approval on ${pendingSets.length} ${pendingSets.length === 1 ? 'set' : 'sets'}`}
             </p>
             <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">

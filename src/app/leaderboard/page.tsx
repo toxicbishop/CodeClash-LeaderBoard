@@ -95,6 +95,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
 
   const waitForStandings = (
     <WaitForStandings
+      competitionId={data.competition?.competition_id}
       slug={requestedSlug}
       round={requestedRound}
       currentRound={data.currentRound}
@@ -169,6 +170,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
         <main className="mx-auto max-w-7xl px-5 py-9 sm:px-10">
           {currentSnapshot && data.entries.length > 0 ? (
             <LeaderboardTable
+              competitionId={activeComp.competition_id}
               key={`${activeComp.competition_id}-${data.viewingRound}`}
               entries={data.entries}
               topK={activeComp.top_k}

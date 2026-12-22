@@ -3,6 +3,7 @@ import { logout } from '@/app/login/actions';
 import EmptyStateIcon from '@/components/EmptyStateIcon';
 import { FatFooter } from '@/components/FatFooter';
 import { isValidUuid } from '@/lib/validation/uuid';
+import { isContestSyncOpen } from '@/lib/hackerrank/sync';
 import { LabAddSetForm } from './LabAddSetForm';
 import { BackgroundSyncStatus } from './BackgroundSyncStatus';
 import { DashboardAutoSync, type DashboardSyncSetItem } from './DashboardAutoSync';
@@ -37,6 +38,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
     allCompetitions[0] ??
     null;
 
+  const syncOpen = competition && await isContestSyncOpen(competition.competition_id);
   const statusClass = (status: string) => {
     switch (status) {
       case 'APPROVED':         return 'text-emerald-600 dark:text-emerald-400';
@@ -136,7 +138,9 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
             />
 
             {/* Automatic Multi-Set Sync Runner */}
-            {backgroundSync ? <BackgroundSyncStatus /> : <DashboardAutoSync
+            {!syncOpen ? <p className="text-sm text-muted-foreground">HackerRank sync has ended for this competition.</p>
+            : backgroundSync ? <BackgroundSyncStatus /> : <DashboardAutoSync
+              key={competition.competition_id}
               sets={
                 [
                   ...((competition.contest_sets as {
@@ -187,7 +191,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                     const sortedUploads = [...(set.uploads ?? [])].sort((a, b) => b.upload_version - a.upload_version);
                     const latest = sortedUploads[0];
                     const autoStatus = set.auto_sync_status ?? 'PENDING';
-                    const autoStatusLabel =
+                    const autoStatusLabel = !syncOpen ? 'SYNC ENDED' :
                       autoStatus === 'APPROVED'
                         ? 'LIVE AUTO-SYNC'
                         : autoStatus === 'REJECTED'
@@ -195,7 +199,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                         : latest
                         ? 'AWAITING APPROVAL'
                         : 'NOT REQUESTED';
-                    const autoStatusClass =
+                    const autoStatusClass = !syncOpen ? 'text-muted-foreground' :
                       autoStatus === 'APPROVED'
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : autoStatus === 'REJECTED'
@@ -244,7 +248,7 @@ export default async function UploadDashboardPage({ searchParams }: PageProps) {
                           href={`/upload/${set.set_id}`}
                           prefetch={false}
                           className="inline-block w-full text-center px-4 py-2 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
-                          {autoStatus === 'APPROVED'
+                          {!syncOpen ? 'View sync history' : autoStatus === 'APPROVED'
                             ? 'Open Live Auto-Sync'
                             : autoStatus === 'REJECTED'
                             ? 'Edit & Re-send Request'

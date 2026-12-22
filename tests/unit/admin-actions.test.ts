@@ -29,7 +29,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
-vi.mock('next/server', () => ({ connection: vi.fn() }));
+vi.mock('next/server', () => ({ connection: vi.fn(), after: vi.fn() }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((path: string) => {
     throw new Error(`REDIRECT:${path}`);

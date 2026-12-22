@@ -74,6 +74,7 @@ export default async function LeaderboardProjectorPage({ searchParams }: Project
     <>
       {!currentSnapshot && (
         <WaitForStandings
+          competitionId={activeComp?.competition_id}
           slug={requestedSlug}
           round={requestedRound}
           currentRound={data.currentRound}
@@ -81,6 +82,7 @@ export default async function LeaderboardProjectorPage({ searchParams }: Project
         />
       )}
       <ProjectorView
+        competitionId={activeComp?.competition_id}
         key={`${activeComp?.competition_id ?? 'none'}-${data.viewingRound}-${data.status}-${currentSnapshot ? 'published' : 'waiting'}`}
         entries={data.entries}
         topK={activeComp?.top_k ?? 0}

@@ -8,7 +8,7 @@ export const instant = false;
 
 export default async function NewCompetitionPage() {
   const { profile } = await requireSuperAdmin();
-  const defaultDate = new Date().toISOString().split('T')[0];
+  const defaultDate = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' });
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950">

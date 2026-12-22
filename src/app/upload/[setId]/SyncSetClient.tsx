@@ -6,7 +6,7 @@ import {
   getContestSetSyncStatus,
   syncContestSetFromHackerRank,
 } from '@/app/upload/actions';
-import { POLL_INTERVAL_MS, RETRY_INTERVAL_MS, usePolling } from '@/lib/use-polling';
+import { SYNC_INTERVAL_MS, usePolling } from '@/lib/use-polling';
 import type { AutoSyncStatus } from '@/types/database';
 
 interface SyncSetClientProps {
@@ -62,18 +62,26 @@ export default function SyncSetClient({
     router.refresh();
   }
 
+  function stopSync() {
+    setIsWaitingApproval(false);
+    setIsAutoSyncing(false);
+    setMessage({ text: 'HackerRank sync has ended for this competition.', type: 'info' });
+    router.refresh();
+  }
+
   usePolling(isAutoSyncing, async (signal) => {
     setIsSyncingNow(true);
     try {
       const result = await syncContestSetFromHackerRank(setId, undefined, undefined, inchargeName);
       if (signal.aborted) return;
+      if (result.syncEnded) return stopSync();
       if (result.autoSyncStatus === 'REJECTED') {
         rejectSync(result.error);
         return;
       }
       if (result.error) {
         setMessage({ text: result.error, type: 'error' });
-        return Math.max(RETRY_INTERVAL_MS, result.retryAfterMs ?? 0);
+        return Math.max(SYNC_INTERVAL_MS, result.retryAfterMs ?? 0);
       }
       recordSync();
       if (result.autoSyncStatus === 'PENDING') {
@@ -93,18 +101,18 @@ export default function SyncSetClient({
       if (!result.unchanged) router.refresh();
     } catch (error) {
       if (!signal.aborted) setMessage({ text: `Sync failed: ${String(error)}`, type: 'error' });
-      return RETRY_INTERVAL_MS;
     } finally {
       setIsSyncingNow(false);
     }
-  }, syncStartDelay);
+  }, syncStartDelay, SYNC_INTERVAL_MS);
 
   usePolling(isWaitingApproval && !backgroundSync, async (signal) => {
     const result = await getContestSetSyncStatus(setId);
     if (signal.aborted) return;
+    if (result.syncEnded) return stopSync();
     if (result.error) {
       setMessage({ text: result.error, type: 'error' });
-      return RETRY_INTERVAL_MS;
+      return;
     }
     if (result.autoSyncStatus === 'REJECTED') {
       rejectSync(result.rejectionReason);
@@ -116,7 +124,7 @@ export default function SyncSetClient({
       setMessage({ text: 'Super Admin approved. Live Auto-Sync is running.', type: 'success' });
       router.refresh();
     }
-  });
+  }, SYNC_INTERVAL_MS, SYNC_INTERVAL_MS);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -136,6 +144,7 @@ export default function SyncSetClient({
       const result = await syncContestSetFromHackerRank(
         setId, slug, cookie.trim() || undefined, inchargeName, { isRequest: true },
       );
+      if (result.syncEnded) return stopSync();
       if (result.error) {
         setMessage({ text: result.error, type: 'error' });
         return;
@@ -148,7 +157,7 @@ export default function SyncSetClient({
       setRejectionReason(null);
       if (result.autoSyncStatus === 'APPROVED') {
         setAutoSyncStatus('APPROVED');
-        setSyncStartDelay(POLL_INTERVAL_MS);
+        setSyncStartDelay(SYNC_INTERVAL_MS);
         setIsAutoSyncing(!backgroundSync);
         setMessage({ text: `Synced ${result.recordsCount} participants. Live Auto-Sync is active.`, type: 'success' });
       } else {
@@ -198,7 +207,7 @@ export default function SyncSetClient({
           <div className="flex items-center gap-2 font-semibold">
             <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>
-              Live Auto-Sync active {isSyncingNow ? '— syncing now...' : '— syncing to leaderboard every 5s'}
+              Live Auto-Sync active {isSyncingNow ? '— syncing now...' : '— syncing to leaderboard every 30s'}
             </span>
           </div>
           <span className="font-mono text-[11px]">

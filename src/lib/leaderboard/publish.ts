@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { createAdminClient } from '@/lib/supabase/server';
 import { computeRankings } from '@/lib/ranking/engine';
 import { LEADERBOARD_CACHE_TAG } from '@/lib/leaderboard/cache';
+import { notifyStandingsChanged } from '@/lib/leaderboard/notify';
 import type { TieBreakerRule } from '@/types/database';
 
 export interface SnapshotResult {
@@ -201,6 +202,7 @@ export async function createCompetitionSnapshot(
   revalidatePath('/monitor');
   if (options.publishImmediately) {
     revalidateTag(LEADERBOARD_CACHE_TAG, { expire: 0 });
+    notifyStandingsChanged(competitionId);
     revalidatePath('/leaderboard');
   }
 

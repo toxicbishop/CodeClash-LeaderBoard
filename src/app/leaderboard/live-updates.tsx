@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { usePolling } from '@/lib/use-polling';
+import { useEffect, useEffectEvent } from 'react';
+import { watchStandings } from '@/lib/leaderboard/watch';
 import type { CachedLeaderboardPayload } from '@/lib/leaderboard/cache';
 
 type Update = { unchanged: true; version: number } |
@@ -20,9 +21,19 @@ export async function readLeaderboard(
   return response.json();
 }
 
+export function useStandingsUpdates(
+  enabled: boolean, competitionId: string | undefined, refresh: (signal: AbortSignal) => Promise<void>,
+) {
+  const run = useEffectEvent(refresh);
+  useEffect(() => {
+    if (enabled) return watchStandings(competitionId, (signal) => run(signal));
+  }, [enabled, competitionId]);
+}
+
 export function WaitForStandings({
-  slug, round, status, currentRound, version,
+  competitionId, slug, round, status, currentRound, version,
 }: {
+  competitionId?: string;
   slug?: string;
   round?: number;
   status: CachedLeaderboardPayload['status'];
@@ -30,8 +41,7 @@ export function WaitForStandings({
   version?: number;
 }) {
   const router = useRouter();
-  usePolling(true, async (signal) => {
-    if (document.hidden) return;
+  useStandingsUpdates(true, competitionId, async (signal) => {
     const update = await readLeaderboard({ comp: slug, round, currentRound, version }, signal);
     if (!signal.aborted && !update.unchanged && (update.status !== status || update.entries.length > 0)) {
       router.refresh();

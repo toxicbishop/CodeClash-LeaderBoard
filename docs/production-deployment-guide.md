@@ -211,10 +211,14 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
 1. Apply the database migrations, including `20261203000000_background_sync.sql`.
 2. Generate a random secret (for example, `openssl rand -hex 32`). Set it as the server-only `HACKERRANK_SYNC_SECRET` in the app environment and redeploy.
 3. In Supabase Vault, save the same value as `hackerrank_sync_secret`. Save the full production endpoint URL, such as `https://your-domain.example/api/jobs/hackerrank-sync`, as `hackerrank_sync_url`.
-4. Run [the scheduler SQL](../../supabase/jobs/hackerrank-sync.sql) once in the Supabase SQL editor. It installs the five-second job. Running it again updates the same named job.
+4. Run [the log cleanup SQL](../supabase/jobs/hackerrank-log-cleanup.sql) and [the scheduler SQL](../supabase/jobs/hackerrank-sync.sql) in the Supabase SQL editor. Each script updates its own named job. On an existing installation, run just the cleanup script to leave sync paused.
 5. Approve a set, close the admin tabs, and change a score in a test contest. The public projector should update after the worker publishes and the projector polls.
 
-Each tick dispatches one due set per competition. Slow requests, retries and multiple sets can extend the interval for an individual set. Cancellation, ending the leaderboard, or advancing to a newer published round removes the affected sets from the schedule. To disable the job, run `select cron.unschedule('hackerrank-live-sync');` and remove the app secret to restore browser-driven syncing.
+Each tick dispatches one due set per competition. Slow requests, retries and multiple sets can extend the interval for an individual set. Cancellation, ending the leaderboard, or advancing to a newer published round removes the affected sets from the schedule. To pause or resume sync, toggle `hackerrank-live-sync` in Supabase Cron. Leave `hackerrank-log-cleanup` active.
+
+At minute 16 of each hour, cleanup deletes completed runs of these two jobs older than 24 hours. At 400 MB (400,000,000 bytes) or more of total database usage, it keeps only the last hour. PostgreSQL can reuse the space after vacuuming. The reported database size may stay the same. Cleanup leaves competition data and other jobs untouched.
+
+To remove the sync job permanently, run `select cron.unschedule('hackerrank-live-sync');` and remove the app secret to restore browser-driven syncing.
 
 #### 4. Review & Cross-Set Collision Check
 - **Super Admin** opens `/admin/competitions/[id]`.

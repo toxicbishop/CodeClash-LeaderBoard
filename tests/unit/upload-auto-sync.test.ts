@@ -177,6 +177,16 @@ function setupLabSession(
 }
 
 describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
+  it('stops an open browser sync loop when the database closes the contest', async () => {
+    const { rpc } = setupLabSession({});
+    rpc.mockResolvedValueOnce({ data: null, error: null });
+    const result = await syncContestSetFromHackerRank(crypto.randomUUID());
+    expect(result.syncEnded).toBe(true);
+    expect(result.retryAfterMs).toBeUndefined();
+    expect(fetchHRMock).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it('requires Lab In-Charge Name before requesting approval', async () => {
     const setId = crypto.randomUUID();
     const compId = crypto.randomUUID();
@@ -467,7 +477,7 @@ describe('Lab Admin One-Time Approval & Auto-Sync Workflow', () => {
     expect(uploadsInsert).not.toHaveBeenCalled();
   });
 
-  it('isolates rate limiting per contest set so 5s multi-set sync does not block other sets', async () => {
+  it('isolates rate limiting per contest set so multi-set sync does not block other sets', async () => {
     const compId = crypto.randomUUID();
     const sharedUserId = crypto.randomUUID();
     const setAId = crypto.randomUUID();

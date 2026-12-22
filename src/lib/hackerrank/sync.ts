@@ -14,6 +14,7 @@ export type SyncResponse = {
   warningsCount?: number;
   unchanged?: boolean;
   skipped?: boolean;
+  syncEnded?: boolean;
   validationFailed?: boolean;
   pendingApproval?: boolean;
   autoPublished?: boolean;
@@ -30,6 +31,13 @@ type SyncRequest = {
   isRequest?: boolean;
 };
 
+export async function isContestSyncOpen(competitionId: string) {
+  const { data, error } = await createAdminClient().from('open_hackerrank_competitions')
+    .select('competition_id').eq('competition_id', competitionId).maybeSingle();
+  if (error) throw new Error('Could not check the competition sync window.');
+  return Boolean(data);
+}
+
 // Only the authenticated action can supply settings. Scheduled calls use stored approval.
 export async function runContestSync(
   setId: string, supabase: Client, request?: SyncRequest,
@@ -40,6 +48,7 @@ export async function runContestSync(
     p_set: setId, p_token: token, p_background: !request,
   });
   if (error) return { error: error.message };
+  if (claimed === null) return { skipped: true, syncEnded: true };
   if (!claimed) {
     return request
       ? { error: 'A sync is already in progress for this competition. Try again shortly.', retryAfterMs: 5000 }
@@ -51,6 +60,7 @@ export async function runContestSync(
     result = await importStandings(setId, token, supabase, adminClient, request);
   } finally {
     const success = Boolean(result.success && !result.validationFailed);
+    // Cron ticks every 30s. A full 30s cooldown after completion would skip the next tick.
     const retryDelay = result.retryAfterMs ?? (success ? 5000 : 30000);
     const { error: finishError } = await adminClient.rpc('finish_contest_sync', {
       p_set: setId, p_token: token, p_success: success,

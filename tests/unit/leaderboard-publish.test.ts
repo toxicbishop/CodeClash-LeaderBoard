@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCompetitionSnapshot } from '@/lib/leaderboard/publish';
+import { notifyStandingsChanged } from '@/lib/leaderboard/notify';
+
+vi.mock('@/lib/leaderboard/notify', () => ({ notifyStandingsChanged: vi.fn() }));
 
 const { serviceClient } = vi.hoisted(() => ({
   serviceClient: vi.fn(),
@@ -121,6 +124,7 @@ describe('createCompetitionSnapshot', () => {
     });
 
     const res = await createCompetitionSnapshot(compId, actorId, { publishImmediately: true });
+    expect(notifyStandingsChanged).toHaveBeenCalledWith(compId);
 
     expect(res.error).toBeUndefined();
     expect(res.success).toBe(true);

@@ -18,7 +18,7 @@ import {
   Play,
   Trophy,
 } from 'lucide-react';
-import { readLeaderboard } from '@/app/leaderboard/live-updates';
+import { readLeaderboard, useStandingsUpdates } from '@/app/leaderboard/live-updates';
 import { RankDelta } from '@/components/leaderboard/ranking';
 import { Button } from '@/components/ui/button';
 import type { CachedLeaderboardPayload, CachedLeaderboardRow } from '@/lib/leaderboard/cache';
@@ -28,12 +28,12 @@ import {
   formatTimeTaken,
   hasLeaderChanged,
 } from '@/lib/leaderboard/view-helpers';
-import { usePolling } from '@/lib/use-polling';
 
 const PROJECTOR_PAGE_SIZE = 10;
 const ROTATION_INTERVAL_MS = 15_000;
 
 interface ProjectorViewProps {
+  competitionId?: string;
   entries: CachedLeaderboardRow[];
   topK: number;
   competitionName: string | null;
@@ -86,6 +86,7 @@ function buildUpdateNews(
 }
 
 export function ProjectorView({
+  competitionId,
   entries: initialEntries,
   topK,
   competitionName,
@@ -215,8 +216,7 @@ export function ProjectorView({
     return () => window.clearInterval(interval);
   }, [scrollPaused, isWaitingView, reduced, pages]);
 
-  usePolling(!isDraft && status === 'PUBLISHED' && snapshotVersion !== null, async (signal) => {
-    if (document.hidden) return;
+  useStandingsUpdates(!isDraft && status === 'PUBLISHED' && snapshotVersion !== null, competitionId, async (signal) => {
     try {
       const update = await readLeaderboard(
         {

@@ -66,6 +66,7 @@ export function NewCompetitionForm({ defaultDate }: { defaultDate: string }) {
             onChange={(e) => setContestDate(e.target.value)}
             className="mt-1 block w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
+          <p className="mt-1 text-xs text-muted-foreground">Sync stops at midnight IST after this date.</p>
         </div>
 
         <div>

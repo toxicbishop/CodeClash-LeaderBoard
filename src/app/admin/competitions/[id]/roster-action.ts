@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { requireSuperAdmin } from '@/lib/auth/guards';
 import { LEADERBOARD_CACHE_TAG } from '@/lib/leaderboard/cache';
+import { notifyStandingsChanged } from '@/lib/leaderboard/notify';
 import { parseRosterCsv } from '@/lib/leaderboard/roster';
 import { isValidUuid } from '@/lib/validation/uuid';
 
@@ -28,6 +29,7 @@ export async function importRoster(
   });
   if (error) return { error: error.message };
   updateTag(LEADERBOARD_CACHE_TAG);
+  if (data) notifyStandingsChanged(competitionId);
   revalidatePath('/leaderboard');
   revalidatePath('/monitor');
   revalidatePath(`/admin/competitions/${competitionId}`);
