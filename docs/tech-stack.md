@@ -33,14 +33,14 @@ This architecture provides unified end-to-end type safety between the ingestion 
 ### 1. Public & Contestant Routes
 * `/`: Home landing page, active competition status, and quick links to the leaderboard and sign-in portal.
 * `/leaderboard`: Simplified, direct unified leaderboard route for contestants and auditorium displays.
-* `/competitions/[slug]/leaderboard`: Detailed competition leaderboard with **per-round tabs**, contestant search, podium views, 5-second auto-refresh, and CSV exports.
+* `/competitions/[slug]/leaderboard`: Detailed competition leaderboard with **per-round tabs**, contestant search, podium views, event-driven updates, and CSV exports.
 
 ### 2. Authentication
 * `/login`: Unified login portal redirecting users to their designated view based on role (`SUPER_ADMIN`, `MASTER_LAB_ADMIN`, `HOD`, or `PRINCIPAL`).
 
 ### 3. Master Lab Admin Console (`/upload`)
 * Upload dashboard listing contest sets per round for the active competition.
-* **Live HackerRank API auto-sync** polling every **5 seconds** when enabled.
+* **Live HackerRank API auto-sync** polling every **30 seconds** when enabled.
 * Approval workflow: sets require Super Admin approval before auto-sync is activated.
 * Re-upload controls that create versioned uploads (`v1`, `v2`).
 
@@ -66,8 +66,8 @@ Both the lab ingestion page and the public leaderboard use polling-based live sy
 
 | Surface | Interval | Trigger |
 | :--- | :--- | :--- |
-| **Lab auto-sync** (`/upload/[setId]`) | **5 seconds** | Active when `auto_sync_status = 'APPROVED'` |
-| **Leaderboard auto-refresh** (`/competitions/[slug]/leaderboard`) | **5 seconds** | Active when "Auto Sync" toggle is ON |
+| **Lab auto-sync** (`/upload/[setId]`) | **30 seconds** | Active when `auto_sync_status = 'APPROVED'` |
+| **Leaderboard auto-refresh** (`/competitions/[slug]/leaderboard`) | Supabase Realtime | Active when "Auto Sync" toggle is ON |
 
 The lab sync fetches live standings from the HackerRank REST API, deduplicates within-round entries (keeping the entry with the lower penalty), writes results to Supabase, and triggers an immediate leaderboard cache invalidation.
 

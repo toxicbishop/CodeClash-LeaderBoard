@@ -2,7 +2,7 @@
 
 This system is a **Coding Competition – Centralized Leaderboard Management System**: a secure, transparent result-collection, validation, consolidation, and ranking platform built with Next.js, Supabase, and TypeScript.
 
-The architecture uses a **centralized contest-set model** with **multi-round support**. A centralized **Master Lab Admin** ingests results for each contest set and round — either via live HackerRank API auto-sync (every **5 seconds**) or by uploading CSV/Excel files. The system validates incoming data, deduplicates within-round entries, consolidates approved results, applies configurable lexicographical tie-breaking rules, and publishes an authoritative unified leaderboard per round (highlighting Top-K qualified participants).
+The architecture uses a **centralized contest-set model** with **multi-round support**. A centralized **Master Lab Admin** ingests results for each contest set and round — either via live HackerRank API auto-sync (every **30 seconds**) or by uploading CSV/Excel files. The system validates incoming data, deduplicates within-round entries, consolidates approved results, applies configurable lexicographical tie-breaking rules, and publishes an authoritative unified leaderboard per round (highlighting Top-K qualified participants).
 
 Dedicated, read-only monitoring dashboards for the **Principal** and **HOD** allow institutional observers to track live competition progress, inspect set-wise and round-wise rankings, and verify tie-breaking transparency without administrative edit permissions.
 
@@ -13,7 +13,7 @@ Dedicated, read-only monitoring dashboards for the **Principal** and **HOD** all
 | Document | Purpose |
 | :--- | :--- |
 | [Project Scope](./project-scope.md) | System objectives, architectural evolution (v1.0 vs v2.0), user roles, multi-round contest structure, event parameters, and scope boundaries |
-| [Functional Requirements](./functional-requirements.md) | The 10 core functional modules including multi-round sets, 5 s auto-sync, finite state lifecycle, security rules, and edge-case handling |
+| [Functional Requirements](./functional-requirements.md) | The 10 core functional modules including multi-round sets, 30 s auto-sync, finite state lifecycle, security rules, and edge-case handling |
 | [Data Model](./data-model.md) | Relational database schema including `round_number` on `contest_sets` and `leaderboard_snapshots`, column mappings, and integrity constraints |
 | [Workflows](./workflows.md) | End-to-end operational workflow covering live API sync, per-round approval gates, consolidation, and publication |
 | [Tech Stack and Architecture](./tech-stack.md) | Next.js App Router + React + TypeScript + Tailwind CSS + Supabase architecture, real-time sync design, and route tree |
@@ -27,7 +27,7 @@ Dedicated, read-only monitoring dashboards for the **Principal** and **HOD** all
 
 | Property | Value |
 | :--- | :--- |
-| **Auto-sync interval** | 5 seconds (lab page & leaderboard page) |
+| **Auto-sync interval** | 30 seconds for HackerRank imports, WebSocket notifications for published results |
 | **Rounds per set** | 1–4 (configured via pill selector; scores not cumulated) |
 | **Uniqueness constraint** | `UNIQUE (competition_id, round_number, set_code)` |
 | **Migration for rounds** | `20261128000000_multi_round_support.sql` |

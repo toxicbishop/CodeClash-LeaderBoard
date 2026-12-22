@@ -62,12 +62,12 @@ flowchart LR
   * One-click **Publish Leaderboard** generating an immutable round-scoped snapshot (`v1.0`).
   * Simplified public and contestant leaderboard route (`/leaderboard` and `/competitions/[slug]/leaderboard`):
     * High-contrast, responsive layout optimized for auditoriums, lab projectors, and mobile screens.
-    * Round tab switcher and 5-second auto-refresh polling (`Auto-refresh on (5s)`).
+    * Round tab switcher and automatic updates via Supabase Realtime.
     * Search by participant name/code, filter by contest set, and toggle Top-K view.
     * Visual podium cards and qualification badges for Top-K contestants.
   * Export service: One-click export to CSV, Excel (`.xlsx`), and print-friendly PDF.
   * Versioned republication workflow (`v2.0`) in case of post-publication adjustments.
-* **Exit Condition:** The unified leaderboard is live on `/leaderboard`, refreshes every 5 seconds, displays identical rankings to all lab monitors simultaneously, and exports clean CSV/Excel files.
+* **Exit Condition:** The unified leaderboard is live on `/leaderboard`, refreshes on publication, displays identical rankings to all lab monitors simultaneously, and exports clean CSV/Excel files.
 
 ---
 
@@ -101,7 +101,7 @@ flowchart LR
 | **Snapshot Immutability** | **Confirmed** | Published snapshots are immutable (`v1.0`); post-publication fixes yield version `v2.0`. |
 | **Public Endpoint** | **Confirmed** | Clean `/leaderboard` route showing contestant-facing unified standings. |
 | **Multi-Round Support** | **Confirmed** | Each contest set supports 1–4 independent rounds (`round_number` 1–4) with distinct HackerRank slugs; scores do not carry over between rounds. |
-| **Live Auto-Sync Interval** | **Confirmed** | Both the Lab Auto-Sync page and Public Leaderboard poll at a 5-second interval. |
+| **Live Auto-Sync Interval** | **Confirmed** | HackerRank sync checks every 30 seconds. Public viewers listen for Supabase Realtime updates. |
 
 ---
 

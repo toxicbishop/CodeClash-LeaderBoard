@@ -1,9 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPollScheduler, POLL_INTERVAL_MS, RETRY_INTERVAL_MS } from '@/lib/use-polling';
+import { createPollScheduler, POLL_INTERVAL_MS, RETRY_INTERVAL_MS, SYNC_INTERVAL_MS } from '@/lib/use-polling';
 
 describe('poll scheduling', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
+
+  it('spaces browser sync attempts 30 seconds apart even after an error', async () => {
+    const poll = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    const stop = createPollScheduler()(poll, 0, SYNC_INTERVAL_MS);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(poll).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(poll).toHaveBeenCalledTimes(3);
+    stop();
+  });
 
   it('waits for a slow request, even across pause and resume', async () => {
     const start = createPollScheduler();

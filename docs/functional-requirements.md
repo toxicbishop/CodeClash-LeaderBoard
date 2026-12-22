@@ -11,7 +11,7 @@ The system requirements are organized into ten functional modules, an updated ro
 * **Password Security:** Mandatory salted password hashing managed by Supabase Auth. No plain-text passwords stored.
 * **Role Hierarchy:**
   * `SUPER_ADMIN` (or `COMPETITION_ADMIN`): Full authority over competitions, contest sets, user accounts, upload approvals, tie-breaker configurations, and final publication.
-  * `MASTER_LAB_ADMIN`: Operational manager who ingests results via live HackerRank API auto-sync (every **5 seconds**) or spreadsheet upload, inspects validation reports, manages re-uploads, proposes tie-breakers, and triggers consolidation.
+  * `MASTER_LAB_ADMIN`: Operational manager who ingests results via live HackerRank API auto-sync (every **30 seconds**) or spreadsheet upload, inspects validation reports, manages re-uploads, proposes tie-breakers, and triggers consolidation.
   * `HOD` (Head of Department): Institutional observer with dedicated read-only dashboard to monitor uploads, inspect set-wise rankings, unified standings, Top-K rosters, and audit publication status.
   * `PRINCIPAL`: Institutional executive observer with dedicated read-only dashboard to monitor campus-wide participation metrics, set-wise and unified standings, and ranking methodology.
 * **Account Provisioning:** Accounts for Master Lab Admin, HOD, and Principal are created and assigned directly by the Super Admin. Unrestricted public self-registration is disabled.
@@ -53,7 +53,7 @@ The Super Admin configures and manages competitions independently:
 ### Module 4: Centralized Contest Set Upload & Ingestion
 * **Primary Method — Live HackerRank API Auto-Sync:**
   * Lab Admin requests approval from Super Admin to enable auto-sync for a set.
-  * Once approved, the client polls the HackerRank REST API every **5 seconds**.
+  * Once approved, the client polls the HackerRank REST API every **30 seconds**.
   * Fetched data is validated, deduplicated within the round, written to Supabase, and the leaderboard cache is invalidated.
 * **Alternative Method — File Upload:**
   * Supports `.csv` and `.xlsx` files. The raw file is securely archived for audit compliance.
@@ -138,7 +138,7 @@ Once all required contest sets for a round are approved, consolidation merges al
 * **Public / Projector Display (`/leaderboard` and `/competitions/[slug]/leaderboard`):**
   * Clean, responsive, high-contrast interface designed for auditoriums, lab screens, and contestant devices.
   * **Round tabs**: completed rounds display as greyed-out tabs; the active round shows a green pulse indicator.
-  * **5-second auto-refresh** when "Auto Sync" is enabled — polls for new published snapshots.
+  * **Live updates** when "Auto Sync" is enabled. Supabase Realtime signals newly published snapshots.
   * Real-time search, contest-set filtering, and Top-K filter toggles.
   * One-click export to CSV and print-friendly view.
 * **Immutable Snapshot Versioning:** Publication saves an immutable snapshot (`v1.0` for Round N). Post-publication corrections generate a draft `v2.0` snapshot requiring re-validation, re-approval, and formal republishing.

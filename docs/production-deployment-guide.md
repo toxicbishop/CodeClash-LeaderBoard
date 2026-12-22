@@ -179,9 +179,9 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
 | T - 15 min | Setup Auditorium Display: Open /leaderboard in Projector Mode       |
 | T - 00 min | Round 1 Begins (Participants code on HackerRank)                   |
 | T + 40 min | Round 1 Ends. Submissions freeze.                                  |
-| T + 42 min | Master Lab Admin enables Auto-Sync for Round 1 sets (5 s polling)  |
+| T + 42 min | Master Lab Admin enables Auto-Sync for Round 1 sets (30 s polling)  |
 | T + 47 min | Super Admin reviews, approves, generates & publishes Round 1 snap  |
-| T + 48 min | Auditorium Projector auto-refreshes live (5 s interval)            |
+| T + 48 min | Auditorium Projector refreshes on publication            |
 | T + 55 min | Round 2 Begins — repeat ingestion steps for Round 2 sets           |
 | T + 140 min| HOD & Principal download official signed CSV export                |
 +----------------------------------------------------------------------------------+
@@ -199,8 +199,8 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
   1. Open the public leaderboard: `https://<your-app-domain>/leaderboard?comp=code-clash-2026-finals`.
   2. Click the **⛶ Projector** button in the control bar.
   3. Click **⛶ Fullscreen**.
-  4. Ensure the **● Auto-refresh on (5s)** badge is active.
-- *The screen polls for published snapshots every 5 seconds and updates automatically.*
+  4. Confirm that the projector shows live standings.
+- The screen listens for Supabase Realtime notifications and fetches updated standings through the API. It checks every two minutes for missed updates, or every 30 seconds without a connection.
 
 #### 3. Ingestion Phase (Immediately After Each Round Ends)
 - **Master Lab Admin** logs in at `/login` (redirects to `/upload`).
@@ -208,13 +208,13 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
 
 #### Enable background HackerRank sync
 
-1. Apply the database migrations, including `20261203000000_background_sync.sql`.
+1. Apply the database migrations through `20261222000000_hackerrank_sync_cutoff.sql`.
 2. Generate a random secret (for example, `openssl rand -hex 32`). Set it as the server-only `HACKERRANK_SYNC_SECRET` in the app environment and redeploy.
 3. In Supabase Vault, save the same value as `hackerrank_sync_secret`. Save the full production endpoint URL, such as `https://your-domain.example/api/jobs/hackerrank-sync`, as `hackerrank_sync_url`.
-4. Run [the log cleanup SQL](../supabase/jobs/hackerrank-log-cleanup.sql) and [the scheduler SQL](../supabase/jobs/hackerrank-sync.sql) in the Supabase SQL editor. Each script updates its own named job. On an existing installation, run just the cleanup script to leave sync paused.
-5. Approve a set, close the admin tabs, and change a score in a test contest. The public projector should update after the worker publishes and the projector polls.
+4. Run [the log cleanup SQL](../supabase/jobs/hackerrank-log-cleanup.sql) and [the scheduler SQL](../supabase/jobs/hackerrank-sync.sql) in the Supabase SQL editor. The scheduler script leaves sync paused on install or update.
+5. After approving a set and checking that the app is online, enable `hackerrank-live-sync` in Supabase Cron. Check the **Last successful sync** timestamp in the upload portal.
 
-Each tick dispatches one due set per competition. Slow requests, retries and multiple sets can extend the interval for an individual set. Cancellation, ending the leaderboard, or advancing to a newer published round removes the affected sets from the schedule. To pause or resume sync, toggle `hackerrank-live-sync` in Supabase Cron. Leave `hackerrank-log-cleanup` active.
+Every 30 seconds, the job dispatches one due set per competition. Multiple sets, retries and slow requests can extend the interval for an individual set. Each competition stops syncing at midnight India time immediately after its contest date. Published results remain visible. **End leaderboard** stops sync early and takes the results offline. When no eligible sets remain, the job pauses itself. Enable it again for the next event. Leave `hackerrank-log-cleanup` active.
 
 At minute 16 of each hour, cleanup deletes completed runs of these two jobs older than 24 hours. At 400 MB (400,000,000 bytes) or more of total database usage, it keeps only the last hour. PostgreSQL can reuse the space after vacuuming. The reported database size may stay the same. Cleanup leaves competition data and other jobs untouched.
 
@@ -243,7 +243,7 @@ To remove the sync job permanently, run `select cron.unschedule('hackerrank-live
 - Super Admin reviews draft snapshot v1.
 - Super Admin clicks **Publish Live →**.
   - Status transitions to `PUBLISHED`.
-  - The live public leaderboard and auditorium projector screens update automatically within **5 seconds**.
+  - The public leaderboard and auditorium projector refresh automatically when new standings are published.
 
 #### 7. Institutional Sign-Off & CSV Export
 - HOD and Principal log in at `https://<your-app-domain>/monitor/login`.

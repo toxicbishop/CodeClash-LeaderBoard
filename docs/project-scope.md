@@ -4,7 +4,7 @@
 
 The **Coding Competition – Centralized Leaderboard Management System** (Version 2.0) is a centralized platform engineered to collect, validate, consolidate, rank, and publish results from departmental coding competitions with **multi-round support**.
 
-The application receives leaderboard data from multiple contest sets across multiple rounds — either via live HackerRank API auto-sync (every **5 seconds**) or file upload — automatically validates data, consolidates candidate scores into a unified dataset per round, calculates overall rankings using a configurable lexicographical tie-breaking engine, and publishes an authoritative unified leaderboard.
+The application receives leaderboard data from multiple contest sets across multiple rounds — either via live HackerRank API auto-sync (every **30 seconds**) or file upload — automatically validates data, consolidates candidate scores into a unified dataset per round, calculates overall rankings using a configurable lexicographical tie-breaking engine, and publishes an authoritative unified leaderboard.
 
 Version 2.0 introduces dedicated, read-only monitoring dashboards for the **Principal** and **HOD** (Head of Department), granting institutional authorities full visibility into competition progress, participant statistics, and leaderboard status without granting data modification privileges.
 
@@ -25,7 +25,7 @@ The original application specification followed a distributed **multi-lab admini
 | **Data Organization** | Lab-wise leaderboards | Contest-set-wise, per-round leaderboards |
 | **Upload Responsibility** | Multiple independent lab administrators | Single centralized administrator (Master Lab Admin) |
 | **Upload Slots** | Based on number of physical labs | Based on `(contest set, round)` combinations |
-| **Live Sync** | No live sync | HackerRank API auto-sync every **5 seconds** per set per round |
+| **Live Sync** | No live sync | HackerRank API auto-sync every **30 seconds** per set per round |
 | **Leaderboard Consolidation** | Combine lab uploads | Combine all contest-set leaderboards within a round into a unified ranking |
 | **Round Support** | Single-round | Multi-round (1–4 rounds per set; rounds independent, not cumulated) |
 | **Ranking Scope** | Unified ranking across physical lab uploads | Unified ranking across all contest sets per round without fixed per-set quotas |
@@ -130,7 +130,7 @@ flowchart TD
 ### 2. Master Lab Admin
 * Serves as the central operational manager for leaderboard data ingestion.
 * Accesses the centralized upload dashboard with dedicated slots for each `(set, round)` combination.
-* Requests Super Admin approval to enable live HackerRank API auto-sync (polls every **5 seconds**).
+* Requests Super Admin approval to enable live HackerRank API auto-sync (polls every **30 seconds**).
 * Uploads leaderboard files for each `(set, round)` as an alternative to auto-sync.
 * Inspects real-time validation reports; corrects and re-uploads invalid files.
 * Proposes or tunes ranking and tie-breaking criteria (subject to Super Admin approval).
@@ -156,7 +156,7 @@ flowchart TD
 * Views the unified published leaderboard via `/leaderboard` or `/competitions/[slug]/leaderboard`.
 * Navigates round tabs — completed rounds shown as greyed-out; the active round shows a green pulse.
 * Uses real-time search, set-filtering, and CSV/print export tools.
-* Leaderboard auto-refreshes every **5 seconds** when Auto Sync is enabled.
+* Leaderboard refreshes on publication when Auto Sync is enabled.
 
 ---
 
@@ -179,7 +179,7 @@ While designed as a generic, reusable competition management platform, the prima
 
 ### In Scope
 * Multi-competition configuration with dynamic, configurable contest sets and rounds.
-* Live HackerRank API auto-sync at **5-second** intervals per `(set, round)`.
+* Live HackerRank API auto-sync at **30-second** intervals per `(set, round)`.
 * Centralized Master Lab Admin upload console supporting CSV and XLSX files.
 * Dynamic column mapping for arbitrary leaderboard formats (HackerRank CSV/Excel).
 * Comprehensive file validation: schema integrity, numeric checks, row error reporting, and cross-set duplicate participant detection.
@@ -187,7 +187,7 @@ While designed as a generic, reusable competition management platform, the prima
 * Shared rank support (e.g., 1, 2, 2, 4) and configurable Top-K boundary tie handling.
 * Super Admin approval gates and immutable published snapshot versioning per round (`v1.0`, `v2.0`).
 * Dedicated read-only monitoring dashboards for Principal and HOD.
-* High-contrast public/contestant unified leaderboard with round tabs, search, set filtering, 5 s auto-refresh, and CSV exports.
+* High-contrast public/contestant unified leaderboard with round tabs, search, set filtering, event-driven updates, and CSV exports.
 * Complete system audit trails for administrative accountability.
 
 ### Out of Scope

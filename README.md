@@ -10,7 +10,7 @@
 ![ESLint](https://img.shields.io/badge/ESLint-4B32C3?logo=eslint&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Code Clash Leaderboard is a centralized platform for managing multi-lab, multi-round coding competitions. It features live HackerRank API leaderboard syncing every **5 seconds**, automated data validation, per-round contest set management, unified cross-set ranking, and Top-K participant selection. Competition administrators configure contests with multiple rounds and contest sets; Lab Admins fetch live results directly from HackerRank or upload spreadsheets; results are consolidated into a single authoritative, real-time leaderboard.
+Code Clash Leaderboard is a centralized platform for managing multi-lab, multi-round coding competitions. It features live HackerRank API leaderboard syncing every **30 seconds**, automated data validation, per-round contest set management, unified cross-set ranking, and Top-K participant selection. Competition administrators configure contests with multiple rounds and contest sets; Lab Admins fetch live results directly from HackerRank or upload spreadsheets; results are consolidated into a single authoritative, real-time leaderboard.
 
 ## Screenshots
 
@@ -25,7 +25,7 @@ Visual preview of the administrator sign-in portal and the competition overview 
 | Role | Primary Route | Core Capabilities |
 | --- | --- | --- |
 | **Super Admin** | `/admin` | Provision competitions, create multi-round contest sets, import participant rosters, review submissions, approve/reject uploads, configure tie-breaking rules, trigger unified rankings, and publish leaderboards. |
-| **Master Lab Admin** | `/upload` | Access contest sets per round, ingest results via live HackerRank API auto-sync (5 s) or spreadsheet upload (CSV/Excel), validate participant entries, and submit for Super Admin approval. |
+| **Master Lab Admin** | `/upload` | Access contest sets per round, ingest results via live HackerRank API auto-sync (30 s) or spreadsheet upload (CSV/Excel), validate participant entries, and submit for Super Admin approval. |
 | **HOD / Principal** | `/leaderboard` | Sign in via `/login` for institutional oversight of live published leaderboards, round snapshots, and qualification standings without editing permissions. |
 | **Public / Participants** | `/`, `/leaderboard`, `/leaderboard/projector` | Explore the CodeClash landing page (`/`), search/filter live standings by qualification status (`?q=`, `?status=`), switch rounds, export CSV/PDF/Print (`/leaderboard`), and project dark-mode hall rankings with auto-pagination, waiting screen, and news ticker (`/leaderboard/projector`). |
 
@@ -44,7 +44,7 @@ The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Serv
 
 Each contest set (e.g., Set A, Set B) can span **multiple rounds**. When adding a contest set, the Super Admin selects the number of rounds using the pill selector (1–4) and provides a distinct HackerRank slug for each round. The database enforces uniqueness per `(competition_id, round_number, set_code)`.
 
-The public leaderboard polls published snapshots every **5 seconds**. Enable [background HackerRank sync](docs/production-deployment-guide.md#enable-background-hackerrank-sync) to import approved live sets while admin tabs are closed. Installations without the scheduler use the open upload dashboard or set page. Round tabs on the leaderboard show completed rounds as greyed-out and the active round with a live pulse indicator.
+The public leaderboard uses Supabase Realtime to fetch standings when they change. Enable [background HackerRank sync](docs/production-deployment-guide.md#enable-background-hackerrank-sync) to import approved live sets while admin tabs are closed. Installations without the scheduler use the open upload dashboard or set page. Round tabs on the leaderboard show completed rounds as greyed-out and the active round with a live pulse indicator.
 
 ## Local development
 
@@ -122,7 +122,7 @@ src/
 │   │   └── users/                     Account provisioning (Super Admin, Master Lab Admin, HOD, Principal)
 │   ├── upload/                        Master Lab Admin ingestion console
 │   │   ├── page.tsx                   Contest set selection overview (grouped by round)
-│   │   ├── [setId]/                   Live HackerRank auto-sync (5 s) & spreadsheet upload client
+│   │   ├── [setId]/                   Live HackerRank auto-sync (30 s) & spreadsheet upload client
 │   │   └── actions.ts                 Server actions for file ingestion and HackerRank fetch
 │   ├── leaderboard/                   Public live standings (`?comp=`, `?round=`, `?q=`, `?status=`)
 │   │   ├── page.tsx                   Server-rendered leaderboard shell with WaitForStandings

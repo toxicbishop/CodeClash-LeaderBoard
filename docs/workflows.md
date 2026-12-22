@@ -26,7 +26,7 @@ sequenceDiagram
     rect rgb(240, 248, 255)
         Note over MLA,APP: Live Auto-Sync or File Upload (per Round)
         MLA->>APP: Access Centralized Upload Console (/upload)
-        MLA->>APP: Enable Auto-Sync for Set A, B, C, D (5 s HackerRank polling)
+        MLA->>APP: Enable Auto-Sync for Set A, B, C, D (30 s HackerRank polling)
         APP->>APP: Fetch HackerRank API, Validate Scores, Deduplicate within Round
         APP->>MLA: Display Sync Count, Last Sync Time, Participant Count
     end
@@ -54,7 +54,7 @@ sequenceDiagram
     end
 
     par Real-Time Dissemination
-        APP->>PUB: Expose Official Leaderboard on `/leaderboard` & Projectors (5 s auto-refresh)
+        APP->>PUB: Expose Official Leaderboard on `/leaderboard` & Projectors (event-driven updates)
     and Institutional Monitoring
         APP->>MON: Display Read-Only Monitoring Dashboard (Progress, Set-Wise & Unified Standings)
     end
@@ -86,7 +86,7 @@ sequenceDiagram
 * The Master Lab Admin signs in and accesses `/upload`.
 * The dashboard displays dedicated upload slots for every configured `(set, round)` combination.
 * For each slot, the lab admin requests Super Admin approval to enable auto-sync.
-* Once approved (`auto_sync_status = 'APPROVED'`), the configured background job checks for due sets every **5 seconds** and runs the same import as the upload portal:
+* Once approved (`auto_sync_status = 'APPROVED'`), the configured background job checks for due sets every **30 seconds** and runs the same import as the upload portal:
   * Fetches leaderboard pages from `https://www.hackerrank.com/rest/contests/{slug}/leaderboard`.
   * Validates scores and participant handles.
   * Deduplicates within-round entries: keeps the entry with the smallest penalty if the same participant appears twice.
@@ -152,7 +152,7 @@ sequenceDiagram
 * The Super Admin clicks **Publish Leaderboard**:
   * Freezes the results into an immutable snapshot (`v1.0` for Round N).
   * Switches competition state to `Published`.
-* The live leaderboard becomes immediately accessible to contestants, spectators, and auditoriums via `/leaderboard` (or `/competitions/[slug]/leaderboard`). The page auto-refreshes every **5 seconds**.
+* The live leaderboard becomes immediately accessible to contestants, spectators, and auditoriums via `/leaderboard` (or `/competitions/[slug]/leaderboard`). The page refreshes on publication.
 
 ### 11. Real-Time Institutional Monitoring
 * The Principal and HOD log into their dedicated monitoring dashboards:
