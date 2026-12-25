@@ -2,28 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Award,
-  Download,
-  FileText,
+  ChevronDown,
+  Clock,
   Pause,
   Play,
-  Printer,
   RefreshCw,
   Search,
-  Trophy,
-  Users,
   X,
 } from 'lucide-react';
 import { readLeaderboard, useStandingsUpdates } from '@/app/leaderboard/live-updates';
-import {
-  QualificationStatusBadge,
-  RankBadge,
-  RankDelta,
-} from '@/components/leaderboard/ranking';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { ExportMenu } from '@/components/leaderboard/ExportMenu';
+import { Podium } from '@/components/leaderboard/Podium';
+import { StandingsRows } from '@/components/leaderboard/StandingsRows';
+import { StandingsTitle } from '@/components/leaderboard/StandingsTitle';
+import styles from '@/components/leaderboard/Standings.module.css';
 import { sanitizeCsvValue } from '@/lib/format/csv';
 import type { CachedLeaderboardRow, CachedRoundInfo } from '@/lib/leaderboard/cache';
 import {
@@ -52,9 +45,6 @@ interface LeaderboardTableProps {
   initialQuery?: string;
   initialStatus?: LeaderboardStatusFilter;
 }
-
-const DESKTOP_GRID_COLS =
-  'md:grid-cols-[90px_minmax(180px,1fr)_110px_110px_160px]';
 
 function syncFilterParams(query: string, status: LeaderboardStatusFilter) {
   if (typeof window === 'undefined') return;
@@ -108,7 +98,6 @@ export function LeaderboardTable({
   initialStatus = 'all',
 }: LeaderboardTableProps) {
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
 
   const [entries, setEntries] = useState(initialEntries);
   const [tieBreakers, setTieBreakers] = useState<
@@ -261,11 +250,12 @@ export function LeaderboardTable({
     [entries],
   );
 
-  const leadingScore = entries[0]?.total_score ?? 0;
+  const leadingScore = entries.find((row) => row.overall_rank === 1)
+    ?.total_score.toLocaleString('en-US') ?? '—';
 
   const filterButtons = useMemo((): [LeaderboardStatusFilter, string][] => {
     const base: [LeaderboardStatusFilter, string][] = [
-      ['all', 'All participants'],
+      ['all', 'All'],
       ['qualified', 'Qualified'],
     ];
     if (hasBoundaryTies || statusFilter === 'boundary') {
@@ -330,354 +320,167 @@ export function LeaderboardTable({
   }
 
   const liveStatus = isDraft
-    ? { dotClass: 'bg-warning', label: 'Draft preview' }
+    ? 'Draft preview'
     : !autoRefresh
-      ? { dotClass: 'bg-warning', label: 'Paused' }
+      ? 'Paused'
       : refreshFailed
-        ? { dotClass: 'bg-warning', label: 'Retrying' }
-        : { dotClass: 'live-dot bg-success', label: 'Live' };
+        ? 'Retrying'
+        : 'Live';
+  const updateAction = autoRefresh ? 'Pause updates' : 'Resume updates';
 
   return (
-    <div>
-      {/* Title & Round Controls */}
-      <div className="flex flex-wrap items-start justify-between gap-5">
-        <div>
-          <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
-            The CodeClash challenge
-          </p>
-          <h1 className="text-3xl font-bold sm:text-4xl">{competitionName}</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {competitionDescription || 'Every lab. One ranking.'}
-            {contestDate ? <span> · {contestDate}</span> : null}
-            {isDraft ? (
-              <span className="ml-2 font-medium text-warning">· Draft preview</span>
-            ) : null}
-          </p>
-        </div>
-
+    <>
+      <StandingsTitle
+        title={competitionName}
+        description={competitionDescription}
+        date={contestDate}
+        status={liveStatus}
+      >
         {rounds.length > 0 && (
-          <div className="flex items-center gap-3 no-print">
-            <label htmlFor="round" className="text-sm text-muted-foreground">
-              Round
-            </label>
+          <div className={styles.round}>
             <select
               id="round"
+              aria-label="Round"
               value={viewingRound}
               onChange={(event) => handleRoundChange(Number(event.target.value))}
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm font-medium"
             >
-              {rounds.map((r) => (
-                <option key={r.round_number} value={r.round_number}>
-                  {r.status === 'CURRENT'
-                    ? `Round ${r.round_number}`
-                    : `Round ${r.round_number} (Completed)`}
+              {rounds.map((round) => (
+                <option key={round.round_number} value={round.round_number}>
+                  Round {round.round_number}{round.status === 'COMPLETED' && ' (Completed)'}
                 </option>
               ))}
             </select>
+            <ChevronDown size={15} aria-hidden="true" />
           </div>
         )}
-      </div>
+      </StandingsTitle>
 
-      {/* Draft Notification Banner */}
       {isDraft && (
-        <div
-          role="status"
-          className="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-xs"
-        >
-          <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
-            <span className="font-semibold">Draft preview mode</span>
-            <span className="text-muted-foreground">
-              — This consolidated ranking has not been publicly released yet.
-            </span>
-          </div>
-          <span className="font-mono text-xs text-muted-foreground">Unpublished draft</span>
-        </div>
-      )}
-
-      {/* Boundary Tie Warning Banner */}
-      {hasBoundaryTies && (
-        <div
-          role="status"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-xs"
-        >
-          <div className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-warning" aria-hidden="true" />
-            <span className="font-semibold">Boundary review active:</span>
-            <span className="text-muted-foreground">
-              Contestants share identical scores at the Top-{topK} cutoff threshold.
-            </span>
-          </div>
-          <span className="rounded bg-warning/20 px-2 py-0.5 font-mono text-xs font-medium text-warning">
-            Review required
-          </span>
-        </div>
-      )}
-
-      {/* 3-Column Summary Strip */}
-      <div className="my-8 grid grid-cols-3 divide-x divide-border border-y border-border py-5">
-        <div>
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Users className="size-4" aria-hidden="true" />
-            Participants
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">{entries.length}</p>
-        </div>
-        <div className="pl-4 sm:pl-8">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Trophy className="size-4" aria-hidden="true" />
-            Qualifying spots
-          </p>
-          <p className="mt-2 font-mono text-2xl font-semibold tabular-nums">Top {topK}</p>
-        </div>
-        <div className="pl-4 sm:pl-8">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Award className="size-4" aria-hidden="true" />
-            Leading score
-          </p>
-          <p className="mt-2 font-mono text-lg font-semibold tabular-nums sm:text-2xl">
-            {leadingScore.toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      {/* Filter & Action Toolbar */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4 no-print">
-        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-          <div className="relative w-full sm:w-72">
-            <Search
-              className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              aria-label="Search participants"
-              placeholder="Search name or handle…"
-              value={searchQuery}
-              onChange={(event) => handleQueryChange(event.target.value)}
-              className="h-10 pl-9 pr-10"
-            />
-            {searchQuery && (
-              <Button
-                type="button"
-                size="icon"
-                variant="ghost"
-                aria-label="Clear search"
-                onClick={() => handleQueryChange('')}
-                className="absolute right-0.5 top-0.5"
-              >
-                <X aria-hidden="true" />
-              </Button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Qualification filter">
-            {filterButtons.map(([value, label]) => (
-              <Button
-                key={value}
-                type="button"
-                variant={statusFilter === value ? 'secondary' : 'ghost'}
-                size="sm"
-                aria-pressed={statusFilter === value}
-                onClick={() => handleStatusChange(value)}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleExportCsv}
-            disabled={filtered.length === 0}
-          >
-            <Download aria-hidden="true" />
-            Export CSV
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleExportPdf()}
-            disabled={pdfState === 'exporting' || filtered.length === 0}
-          >
-            <FileText aria-hidden="true" />
-            {pdfState === 'exporting' ? 'Preparing PDF…' : 'Export PDF'}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handlePrint}
-            className="hidden sm:inline-flex"
-          >
-            <Printer aria-hidden="true" />
-            Print
-          </Button>
-          {pdfState === 'error' && (
-            <span role="alert" className="text-xs text-destructive">
-              PDF download failed. Retry Export PDF.
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Status Row */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-        <span>
-          {filtered.length} {filtered.length === 1 ? 'participant' : 'participants'} · Round{' '}
-          {viewingRound}
-        </span>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-1.5">
-            <span className={`size-1.5 rounded-full ${liveStatus.dotClass}`} aria-hidden="true" />
-            {liveStatus.label}
-          </span>
-          {lastUpdated && (
-            <span className="hidden sm:inline" suppressHydrationWarning>
-              Updated {new Date(lastUpdated).toLocaleTimeString()}
-            </span>
-          )}
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="no-print"
-            aria-pressed={!autoRefresh}
-            title={autoRefresh ? 'Pause updates' : 'Resume updates'}
-            aria-label={autoRefresh ? 'Pause updates' : 'Resume updates'}
-            onClick={() => setAutoRefresh((prev) => !prev)}
-          >
-            {autoRefresh ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="no-print"
-            disabled={isRefreshing}
-            title="Refresh scores"
-            aria-label="Refresh scores"
-            onClick={() => void handleManualRefresh()}
-          >
-            <RefreshCw className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-
-      {/* Standings List */}
-      <div role="table" aria-label="Participant standings" className="border-y border-border">
-        <div
-          role="row"
-          className={`hidden ${DESKTOP_GRID_COLS} gap-3 border-b border-border bg-secondary/50 px-4 py-3 text-xs text-muted-foreground md:grid`}
-        >
-          {['Rank', 'Participant', 'Time', 'Score', 'Status'].map((title) => (
-            <span role="columnheader" key={title}>
-              {title}
-            </span>
-          ))}
-        </div>
-
-        {filtered.map((row, index) => {
-          const handleKey = row.external_id.toLowerCase();
-          const delta = rankDeltas?.get(handleKey) ?? 0;
-          const isTied = (rankCounts.get(row.overall_rank) ?? 0) > 1;
-          const timeText = formatTimeTaken(row.penalty);
-          const nextRow = index < filtered.length - 1 ? filtered[index + 1] : null;
-          const showCutoffDivider =
-            statusFilter === 'all' &&
-            !searchQuery.trim() &&
-            row.qualification_status !== 'NOT_QUALIFIED' &&
-            nextRow !== null &&
-            nextRow.qualification_status === 'NOT_QUALIFIED';
-
-          return (
-            <motion.div
-              layout={!reducedMotion}
-              transition={{ duration: 0.55 }}
-              key={handleKey}
-            >
-              <div
-                role="row"
-                data-participant={handleKey}
-                className={`grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-2 py-4 ${DESKTOP_GRID_COLS} md:px-4 ${delta > 0 ? 'bg-highlight/40' : ''}`}
-              >
-                <div role="cell" className="flex items-center gap-1">
-                  <RankBadge rank={row.overall_rank} isTied={isTied} />
-                  <RankDelta delta={delta} />
-                </div>
-
-                <div role="cell" className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{row.participant_name}</p>
-                  <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
-                    @{row.external_id}
-                  </p>
-                  <div className="mt-2 md:hidden">
-                    <QualificationStatusBadge status={row.qualification_status} topK={topK} />
-                  </div>
-                </div>
-
-                <span
-                  role="cell"
-                  className="hidden font-mono text-sm tabular-nums text-muted-foreground md:block"
-                >
-                  {timeText}
-                </span>
-
-                <div role="cell" className="text-right md:text-left">
-                  <p className="font-mono text-base font-semibold tabular-nums text-primary">
-                    {row.total_score.toLocaleString()}
-                  </p>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground md:hidden">{timeText}</p>
-                </div>
-
-                <div role="cell" className="hidden md:block">
-                  <QualificationStatusBadge status={row.qualification_status} topK={topK} />
-                </div>
-              </div>
-
-              {showCutoffDivider && (
-                <div className="flex items-center justify-center gap-3 border-y border-brand/40 bg-accent/40 py-2 text-xs font-medium text-primary">
-                  <span className="h-px w-8 bg-brand/40" aria-hidden="true" />
-                  <span>Top {topK} qualification cut-off</span>
-                  <span className="h-px w-8 bg-brand/40" aria-hidden="true" />
-                </div>
-              )}
-            </motion.div>
-          );
-        })}
-
-        {filtered.length === 0 && (
-          <div className="py-16 text-center">
-            <Search className="mx-auto mb-4 size-6 text-muted-foreground" aria-hidden="true" />
-            <h2 className="font-semibold">No participants found</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              No standings match this search and filter.
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-5"
-              onClick={handleClearFilters}
-            >
-              Clear filters
-            </Button>
-          </div>
-        )}
-      </div>
-
-      {/* Tiebreaker & Summary Footer */}
-      <div className="mt-6 flex flex-col items-start justify-between gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center">
-        <p>
-          Showing <span className="font-medium text-foreground">{filtered.length}</span> of{' '}
-          <span className="font-medium text-foreground">{entries.length}</span> participants.
+        <p role="status" className={styles.notice}>
+          <strong>Draft preview.</strong> These standings have not been published yet.
         </p>
-        <p className="font-mono text-xs">Tiebreakers: {formatTieBreakers(tieBreakers)}</p>
+      )}
+
+      <Podium entries={entries} rankDeltas={rankDeltas} />
+
+      <div className={styles.board}>
+        <aside>
+          <dl className={styles.stats}>
+            <div>
+              <dt>Participants</dt>
+              <dd>{entries.length}</dd>
+            </div>
+            <div>
+              <dt>Qualifying spots</dt>
+              <dd>Top {topK}</dd>
+            </div>
+            <div>
+              <dt>Leading score</dt>
+              <dd data-long={leadingScore.length > 8 || undefined}>{leadingScore}</dd>
+            </div>
+          </dl>
+          {hasBoundaryTies && (
+            <p role="status" className={styles.notice}>
+              <strong>Boundary review.</strong> A tie at the top {topK} cutoff is under review.
+            </p>
+          )}
+        </aside>
+
+        <div>
+          <div className={styles.filters}>
+            <div className={styles.search}>
+              <Search size={17} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search participants"
+                placeholder="Find a participant"
+                value={searchQuery}
+                onChange={(event) => handleQueryChange(event.target.value)}
+              />
+              {searchQuery && (
+                <button type="button" aria-label="Clear search" onClick={() => handleQueryChange('')}>
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <div className={styles.tabs} role="group" aria-label="Qualification filter">
+              {filterButtons.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={statusFilter === value}
+                  onClick={() => handleStatusChange(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <ExportMenu
+              empty={filtered.length === 0}
+              preparingPdf={pdfState === 'exporting'}
+              onCsv={handleExportCsv}
+              onPdf={handleExportPdf}
+              onPrint={handlePrint}
+            />
+          </div>
+          {pdfState === 'exporting' && (
+            <p role="status" className={styles.feedback}>Preparing PDF…</p>
+          )}
+          {pdfState === 'error' && (
+            <p role="alert" className={styles.feedback}>PDF download failed. Retry Export PDF.</p>
+          )}
+
+          {filtered.length > 0 ? (
+            <StandingsRows
+              rows={filtered}
+              rankCounts={rankCounts}
+              rankDeltas={rankDeltas}
+              topK={topK}
+              showCutoff={statusFilter === 'all' && !searchQuery.trim()}
+            />
+          ) : (
+            <div className={styles.empty}>
+              <Search size={24} aria-hidden="true" />
+              <h2>No participants found</h2>
+              <p>No standings match this search and filter.</p>
+              <button type="button" className={styles.action} onClick={handleClearFilters}>
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          <div className={styles.logs}>
+            {lastUpdated && (
+              <time dateTime={lastUpdated} suppressHydrationWarning>
+                <Clock size={15} aria-hidden="true" />
+                Updated {new Date(lastUpdated).toLocaleTimeString()}
+              </time>
+            )}
+            <button
+              type="button"
+              aria-pressed={!autoRefresh}
+              title={updateAction}
+              aria-label={updateAction}
+              onClick={() => setAutoRefresh((prev) => !prev)}
+            >
+              {autoRefresh ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              disabled={isRefreshing}
+              title="Refresh scores"
+              aria-label="Refresh scores"
+              onClick={() => void handleManualRefresh()}
+            >
+              <RefreshCw size={14} className={isRefreshing ? 'motion-safe:animate-spin' : ''} aria-hidden="true" />
+            </button>
+            <p>Tiebreakers: {formatTieBreakers(tieBreakers)}</p>
+          </div>
+          <p role="status" className={styles.count}>
+            Showing {filtered.length} of {entries.length} participants · Round {viewingRound}
+          </p>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

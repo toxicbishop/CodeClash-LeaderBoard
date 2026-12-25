@@ -4,6 +4,7 @@ import {
   computeRankDeltas,
   filterLeaderboardRows,
   formatSolvedCount,
+  getPodium,
   hasLeaderChanged,
 } from '@/lib/leaderboard/view-helpers';
 
@@ -24,6 +25,33 @@ function makeRow(overrides: Partial<CachedLeaderboardRow> = {}): CachedLeaderboa
     ...overrides,
   };
 }
+
+describe('getPodium', () => {
+  it('groups all participants at each official place, skipping gaps and lower ranks', () => {
+    const rows = [1, 1, 3, 4].map((overall_rank, index) =>
+      makeRow({ overall_rank, external_id: `player_${index}` }),
+    );
+    const podium = getPodium(rows);
+    expect(podium.map((p) => p.rank)).toEqual([1, 3]);
+    expect(podium[0].participants).toEqual([rows[0], rows[1]]);
+    expect(podium[1].participants).toEqual([rows[2]]);
+  });
+
+  it('keeps everyone tied for third, even beyond the first three rows', () => {
+    const rows = [1, 2, 3, 3, 3].map((overall_rank, index) =>
+      makeRow({ overall_rank, external_id: `player_${index}` }),
+    );
+    expect(getPodium(rows)[2]).toEqual({ rank: 3, participants: rows.slice(2) });
+  });
+
+  it('orders short fields by rank without inventing missing places', () => {
+    const first = makeRow();
+    const second = makeRow({ overall_rank: 2, external_id: 'runner_up' });
+    expect(getPodium([second, first]).map((p) => p.rank)).toEqual([1, 2]);
+    expect(getPodium([second])).toEqual([{ rank: 2, participants: [second] }]);
+    expect(getPodium([])).toEqual([]);
+  });
+});
 
 describe('filterLeaderboardRows', () => {
   const rows: CachedLeaderboardRow[] = [
@@ -61,6 +89,7 @@ describe('filterLeaderboardRows', () => {
     expect(filterLeaderboardRows(rows, '  SHARMA ', 'all')).toEqual([rows[0]]);
     expect(filterLeaderboardRows(rows, 'HANDLE_AARAV', 'all')).toEqual([rows[0]]);
     expect(filterLeaderboardRows(rows, 'meera_DEV', 'all')).toEqual([rows[1]]);
+    expect(filterLeaderboardRows(rows, ' @MEERA_dev ', 'all')).toEqual([rows[1]]);
     expect(filterLeaderboardRows(rows, '99', 'all')).toEqual([rows[2]]);
   });
 

@@ -4,6 +4,13 @@ export { formatTimeTaken } from '@/lib/format/time';
 
 export type LeaderboardStatusFilter = 'all' | 'qualified' | 'boundary';
 
+/** A shared official place occupies one card, including all ties for third. */
+export function getPodium(entries: CachedLeaderboardRow[]) {
+  return ([1, 2, 3] as const)
+    .map((rank) => ({ rank, participants: entries.filter((row) => row.overall_rank === rank) }))
+    .filter((place) => place.participants.length > 0);
+}
+
 const STATUS_MATCHERS: Record<
   LeaderboardStatusFilter,
   (row: CachedLeaderboardRow) => boolean
@@ -30,7 +37,7 @@ export function filterLeaderboardRows(
     if (!normalizedQuery) return true;
     return (
       row.participant_name.toLowerCase().includes(normalizedQuery) ||
-      row.external_id.toLowerCase().includes(normalizedQuery)
+      `@${row.external_id}`.toLowerCase().includes(normalizedQuery)
     );
   });
 }
