@@ -3,6 +3,8 @@
 import { useActionState, useState } from 'react';
 import { submitLeaderboard } from './submission-actions';
 import type { ActionResponse } from '@/app/admin/actions';
+import workspace from '@/components/workspace/Workspace.module.css';
+import styles from '../upload/Lab.module.css';
 import {
   leaderboardFields,
   readLeaderboard,
@@ -11,8 +13,7 @@ import {
   type ColumnMapping,
 } from './leaderboard-preview';
 
-const inputClass =
-  'rounded-lg border border-zinc-300 bg-white p-2 text-sm dark:border-zinc-700 dark:bg-zinc-950';
+const inputClass = workspace.field;
 const initialState: ActionResponse = { error: null, success: false };
 
 type Props = { competitionId: string; labId: string };
@@ -57,18 +58,18 @@ export default function LeaderboardPreview({ competitionId, labId }: Props) {
   return (
     <form
       action={action}
-      className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900"
+      className={`${workspace.panel} ${styles.form}`}
     >
       <input type="hidden" name="competition_id" value={competitionId} />
       <input type="hidden" name="lab_id" value={labId} />
       <input type="hidden" name="rows" value={file ? JSON.stringify(file.rows) : ''} />
       <input type="hidden" name="mapping" value={JSON.stringify(mapping)} />
-      <h2 className="text-lg font-semibold">Preview leaderboard file</h2>
+      <h2 className={workspace.heading}>Preview leaderboard file</h2>
       <div className="space-y-2">
-        <label htmlFor="leaderboard-file" className="block text-sm font-medium">
+        <label htmlFor="leaderboard-file" className={workspace.label}>
           Results file
         </label>
-        <p id="file-instructions" className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p id="file-instructions" className={workspace.muted}>
           Choose a CSV or Excel workbook up to 5 MB. Put column headers in the first row. Excel
           previews use the first worksheet.
         </p>
@@ -84,12 +85,12 @@ export default function LeaderboardPreview({ competitionId, labId }: Props) {
         />
       </div>
       <div aria-live="polite">
-        {reading && <p className="text-sm text-zinc-600 dark:text-zinc-400">Reading file...</p>}
+        {reading && <p className={workspace.muted}>Reading file...</p>}
         {(error || state.error) && (
-          <p className="text-sm text-red-700 dark:text-red-300">{error || state.error}</p>
+          <p className={`${styles.notice} ${styles.bad}`}>{error || state.error}</p>
         )}
         {state.success && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-300">
+          <p className={`${styles.notice} ${styles.good}`}>
             Submission received and queued for admin approval.
           </p>
         )}
@@ -100,7 +101,7 @@ export default function LeaderboardPreview({ competitionId, labId }: Props) {
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 font-medium">Match file columns</legend>
             {leaderboardFields.map((field) => (
-              <label key={field.key} className="flex min-w-0 flex-col gap-1 text-sm">
+              <label key={field.key} className={`${styles.fieldGroup} ${workspace.label}`}>
                 {field.label}
                 {field.required && ' (required)'}
                 <select
@@ -125,23 +126,23 @@ export default function LeaderboardPreview({ competitionId, labId }: Props) {
             ))}
           </fieldset>
           {!requiredColumnsMapped && (
-            <p className="text-sm text-amber-600 dark:text-amber-400">
+            <p className={`${styles.notice} ${styles.pending}`}>
               Match all required fields to see the preview.
             </p>
           )}
           {!columnsAreUnique && (
-            <p className="text-sm text-amber-600 dark:text-amber-400">
+            <p className={`${styles.notice} ${styles.pending}`}>
               Choose a different column for each field.
             </p>
           )}
           {report && (
             <>
-              <p className="text-sm" aria-live="polite">
+              <p className={workspace.muted} aria-live="polite">
                 {file.rows.length} records · {report.valid} valid · {report.invalid} invalid ·{' '}
                 {report.duplicates} with duplicate IDs
               </p>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className={workspace.table}>
                   <caption className="pb-2 text-left font-medium">
                     First {Math.min(10, file.rows.length)} records
                   </caption>
@@ -176,7 +177,7 @@ export default function LeaderboardPreview({ competitionId, labId }: Props) {
               </div>
               {report.issues.length > 0 && (
                 <details>
-                  <summary className="cursor-pointer text-sm font-medium text-amber-600 dark:text-amber-400">
+                  <summary className={workspace.link}>
                     Validation issues ({report.issues.length})
                   </summary>
                   <ul className="mt-2 max-h-56 list-disc overflow-y-auto pl-5 text-sm">
@@ -191,7 +192,7 @@ export default function LeaderboardPreview({ competitionId, labId }: Props) {
               <button
                 type="submit"
                 disabled={pending || report.invalid > 0}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+                className={workspace.primary}
               >
                 {pending ? 'Submitting...' : 'Submit for admin approval'}
               </button>
