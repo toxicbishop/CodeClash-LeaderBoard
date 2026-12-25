@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,17 +9,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  Code2,
   Maximize,
   Minimize,
   Monitor,
   Pause,
   Play,
-  Trophy,
 } from 'lucide-react';
 import { readLeaderboard, useStandingsUpdates } from '@/app/leaderboard/live-updates';
+import { Brand, Knights, PublicView } from '@/components/competition/PublicView';
 import { RankDelta } from '@/components/leaderboard/ranking';
-import { Button } from '@/components/ui/button';
 import type { CachedLeaderboardPayload, CachedLeaderboardRow } from '@/lib/leaderboard/cache';
 import {
   computeRankDeltas,
@@ -28,6 +25,7 @@ import {
   formatTimeTaken,
   hasLeaderChanged,
 } from '@/lib/leaderboard/view-helpers';
+import styles from './ProjectorView.module.css';
 
 const PROJECTOR_PAGE_SIZE = 10;
 const ROTATION_INTERVAL_MS = 15_000;
@@ -342,245 +340,127 @@ export function ProjectorView({
     : 'CodeClash · Live competition standings';
 
   return (
-    <div className="dark min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex min-h-screen max-w-[1800px] flex-col px-5 pb-20 pt-5 sm:px-10 sm:pt-7">
-        <header className="flex flex-wrap items-center justify-between gap-5 border-b border-border pb-5">
-          <div>
-            <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand">
-              <Code2 className="size-5" aria-hidden="true" />
-              CodeClash
-              <span className="ml-3 text-xs font-normal text-muted-foreground">
-                {competitionName ?? 'Public Standings'}
-              </span>
-            </p>
-            <h1 className="text-2xl font-bold sm:text-4xl">
-              {isWaitingView ? 'The arena awaits.' : competitionName || 'The CodeClash challenge'}
-            </h1>
-            <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-              <span className={`size-2 rounded-full ${statusIndicator.dotClass}`} aria-hidden="true" />
-              {statusIndicator.label}
-            </p>
-          </div>
-
-          <div className="text-right">
-            {formattedUpdatedTime ? (
-              <>
-                <p className="mb-1 flex items-center justify-end gap-2 text-xs text-muted-foreground">
-                  <Clock className="size-4" aria-hidden="true" />
-                  Last updated
-                </p>
-                <p
-                  className="font-mono text-4xl font-semibold tabular-nums sm:text-5xl"
-                  suppressHydrationWarning
-                >
-                  {formattedUpdatedTime}
-                </p>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  Top {topK} Qualifiers{contestDate ? ` · ${contestDate}` : ''}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="mb-1 flex items-center justify-end gap-2 text-xs text-muted-foreground">
-                  <Trophy className="size-4" aria-hidden="true" />
-                  {contestDate ?? 'Qualification target'}
-                </p>
-                <p className="font-mono text-4xl font-semibold tabular-nums sm:text-5xl">
-                  {topK > 0 ? `Top ${topK} Qualifiers` : 'Pre-contest'}
-                </p>
-              </>
-            )}
-          </div>
-        </header>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 py-4">
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost" size="icon" title="Back to leaderboard">
-              <Link href={backHref} aria-label="Back to leaderboard">
-                <ArrowLeft aria-hidden="true" />
+    <PublicView projector>
+      <main className={styles.shell}>
+        <div className={styles.content}>
+          <header className={styles.header}>
+            <div className={styles.heading}>
+              <div className={styles.eyebrow}>
+                <Brand />
+                <span className={styles.status} data-active={!isDraft && !refreshFailed && status === 'PUBLISHED' && entries.length > 0}>
+                  {statusIndicator.label}
+                </span>
+              </div>
+              <h1>{isWaitingView ? 'The arena awaits.' : competitionName || 'The CodeClash challenge'}</h1>
+            </div>
+            <div className={styles.target}>
+              <p>Qualification target</p>
+              <strong>{topK > 0 ? 'Top ' + topK + ' advance' : 'Pre-contest'}</strong>
+              {contestDate && <span>{contestDate}</span>}
+            </div>
+          </header>
+          <div className={styles.toolbar}>
+            <div className={styles.context}>
+              <Link href={backHref} className={styles.back} aria-label="Back to leaderboard" title="Back to leaderboard">
+                <ArrowLeft size={18} aria-hidden="true" />
               </Link>
-            </Button>
-            <span className="text-xs text-muted-foreground">{rangeLabel}</span>
-          </div>
-
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={entries.length === 0}
-              onClick={toggleWaitingView}
-            >
-              <Monitor aria-hidden="true" />
-              {isWaitingView ? 'Show standings' : 'Waiting screen'}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={scrollPaused ? 'Resume rotation' : 'Pause rotation'}
-              aria-pressed={scrollPaused}
-              title={scrollPaused ? 'Resume rotation (Space)' : 'Pause rotation (Space)'}
-              onClick={() => setScrollPaused((value) => !value)}
-            >
-              {scrollPaused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              title={fullscreen ? 'Exit fullscreen (F)' : 'Enter fullscreen (F)'}
-              onClick={() => void toggleFullscreen()}
-            >
-              {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-            </Button>
-          </div>
-        </div>
-
-        {fullscreenError && (
-          <p role="status" className="mb-3 text-sm text-warning">
-            {fullscreenError}
-          </p>
-        )}
-
-        {isWaitingView ? (
-          <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-            <Trophy className="mb-5 size-8 text-gold" aria-hidden="true" />
-            <h2 className="text-4xl font-bold sm:text-6xl">CodeClash</h2>
-            <p className="mt-4 text-lg text-muted-foreground">One competition. Every lab.</p>
-            {entries.length === 0 && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {status === 'NOT_FOUND_FOR_SLUG'
-                  ? `Waiting for ${requestedSlug ?? 'competition'} to publish…`
-                  : status === 'NO_ACTIVE_COMPETITION'
-                    ? 'Standings will appear automatically once a competition is published.'
-                    : 'Results under evaluation — rankings will appear automatically once published.'}
-              </p>
-            )}
-            <Image
-              src="/logo.png"
-              alt="Blue and purple CodeClash knights facing off"
-              width={1536}
-              height={550}
-              preload
-              className="mt-10 h-auto w-full max-w-4xl object-contain"
-            />
-          </div>
-        ) : (
-          <>
-            <div className="mb-2 hidden grid-cols-2 gap-x-8 text-xs uppercase text-muted-foreground md:grid">
-              {[0, 1].map((index) => (
-                <div key={index} className="flex justify-between px-5">
-                  <span>Rank / Participant</span>
-                  <span>Score</span>
-                </div>
-              ))}
+              <span>{rangeLabel}</span>
             </div>
-
-            <div
-              role="list"
-              aria-label="Projected participant rankings"
-              className="projector-ranks grid gap-x-8 md:grid-flow-col md:grid-cols-2 md:grid-rows-5"
-            >
-              {visible.map((row) => {
-                const handleKey = row.external_id.toLowerCase();
-                const delta = rankDeltas?.get(handleKey) ?? 0;
-                const setLabel = row.set_code || row.set_name;
-                const solvedText = formatSolvedCount(row.problems_solved);
-                const timeText = formatTimeTaken(row.penalty);
-                const rankColor =
-                  row.overall_rank === 1
-                    ? 'text-gold'
-                    : row.overall_rank === 2
-                      ? 'text-silver'
-                      : row.overall_rank === 3
-                        ? 'text-bronze'
-                        : 'text-muted-foreground';
-
-                return (
-                  <motion.div
-                    layout={!reduced}
-                    transition={{ duration: 0.55 }}
-                    role="listitem"
-                    key={handleKey}
-                    className={`flex min-w-0 items-center gap-4 border-b border-border px-2 py-5 sm:px-5 ${row.overall_rank === 1 ? 'bg-highlight/40' : ''}`}
-                  >
-                    <span
-                      className={`min-w-14 shrink-0 font-mono text-5xl font-semibold tabular-nums ${rankColor}`}
-                    >
-                      {String(row.overall_rank).padStart(2, '0')}
-                    </span>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-lg font-semibold lg:text-2xl">
-                        {row.participant_name}
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-3">
-                        <span className="text-xs text-muted-foreground">
-                          {setLabel} · {solvedText} solved · {timeText}
-                        </span>
-                        <RankDelta delta={delta} />
+            <div className={styles.controls}>
+              <button type="button" className={styles.control} disabled={entries.length === 0} onClick={toggleWaitingView}>
+                <Monitor size={17} aria-hidden="true" />
+                {isWaitingView ? 'Show standings' : 'Waiting screen'}
+              </button>
+              <button type="button" className={styles.control} aria-label={scrollPaused ? 'Resume rotation' : 'Pause rotation'}
+                aria-pressed={scrollPaused} title={scrollPaused ? 'Resume rotation (Space)' : 'Pause rotation (Space)'}
+                onClick={() => setScrollPaused((value) => !value)}>
+                {scrollPaused ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
+              </button>
+              <button type="button" className={styles.control} aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={fullscreen ? 'Exit fullscreen (F)' : 'Enter fullscreen (F)'} onClick={() => void toggleFullscreen()}>
+                {fullscreen ? <Minimize size={17} aria-hidden="true" /> : <Maximize size={17} aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
+          {fullscreenError && <p role="status" className={styles.error}>{fullscreenError}</p>}
+          {isWaitingView ? (
+            <section className={styles.waiting}>
+              <h2>CodeClash</h2>
+              <p>One competition. Every lab.</p>
+              {entries.length === 0 && (
+                <p className={styles.waitingStatus}>
+                  {status === 'NOT_FOUND_FOR_SLUG'
+                    ? 'Waiting for ' + (requestedSlug ?? 'competition') + ' to publish…'
+                    : status === 'NO_ACTIVE_COMPETITION'
+                      ? 'Standings will appear automatically once a competition is published.'
+                      : 'Results under evaluation — rankings will appear automatically once published.'}
+                </p>
+              )}
+              <div className={styles.art}><Knights /></div>
+            </section>
+          ) : (
+            <section className={styles.standings} aria-label="Projected standings">
+              <div className={styles.labels} aria-hidden="true">
+                {[0, 1].map((index) => (
+                  <div key={index}><span>Rank / Participant</span><span>Score</span></div>
+                ))}
+              </div>
+              <div role="list" aria-label="Projected participant rankings" className={styles.ranks}>
+                {visible.map((row) => {
+                  const handleKey = row.external_id.toLowerCase();
+                  const delta = rankDeltas?.get(handleKey) ?? 0;
+                  const setLabel = row.set_code || row.set_name;
+                  return (
+                    <motion.div layout={!reduced} transition={{ duration: 0.55 }} role="listitem" key={handleKey}
+                      className={styles.row} data-rank={row.overall_rank}>
+                      <span className={styles.rank} aria-label={'Rank ' + row.overall_rank}>
+                        {String(row.overall_rank).padStart(2, '0')}
+                      </span>
+                      <div className={styles.participant}>
+                        <p className={styles.name}>{row.participant_name}</p>
+                        <div className={styles.detail}>
+                          <span>{setLabel} · {formatSolvedCount(row.problems_solved)} solved · {formatTimeTaken(row.penalty)}</span>
+                          <RankDelta delta={delta} />
+                        </div>
                       </div>
-                    </div>
-
-                    <p className="shrink-0 font-mono text-2xl font-semibold text-brand tabular-nums lg:text-3xl">
-                      {row.total_score.toLocaleString()}
-                    </p>
-                  </motion.div>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 flex items-center justify-center gap-4">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Previous ranks"
-                title="Previous ranks"
-                disabled={pages <= 1}
-                onClick={() => setPage((value) => (value - 1 + pages) % pages)}
-              >
-                <ChevronLeft aria-hidden="true" />
-              </Button>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {safePage + 1} / {pages}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Next ranks"
-                title="Next ranks"
-                disabled={pages <= 1}
-                onClick={() => setPage((value) => (value + 1) % pages)}
-              >
-                <ChevronRight aria-hidden="true" />
-              </Button>
-            </div>
-          </>
-        )}
-
-        <footer className="dark fixed inset-x-0 bottom-0 flex h-14 items-center overflow-hidden border-t border-border bg-card text-foreground">
-          <span className="z-10 flex h-full shrink-0 items-center border-r border-border bg-card px-5 text-xs font-semibold text-brand">
-            CONTEST NEWS
-          </span>
-          <div className="overflow-hidden">
-            <div className={`flex w-max items-center ${scrollPaused ? '' : 'ticker-track'}`}>
+                      <p className={styles.score}>{row.total_score.toLocaleString()}</p>
+                    </motion.div>
+                  );
+                })}
+              </div>
+              <nav className={styles.paging} aria-label="Projector pages">
+                <button type="button" className={styles.control} aria-label="Previous ranks" title="Previous ranks"
+                  disabled={pages <= 1} onClick={() => setPage((value) => (value - 1 + pages) % pages)}>
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <span>{safePage + 1} / {pages}</span>
+                <button type="button" className={styles.control} aria-label="Next ranks" title="Next ranks"
+                  disabled={pages <= 1} onClick={() => setPage((value) => (value + 1) % pages)}>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+              </nav>
+            </section>
+          )}
+        </div>
+        <footer className={styles.footer}>
+          <div className={styles.newsLabel}>Contest news</div>
+          <div className={styles.newsWindow}>
+            <div className={styles.newsTrack} data-paused={scrollPaused || reduced || undefined}>
               {[0, 1].map((index) => (
-                <p key={index} className="whitespace-nowrap px-8 text-sm">
-                  {tickerNews}
-                  <span className="mx-8 text-brand" aria-hidden="true">
-                    •
-                  </span>
-                  {tickerMeta}
+                <p key={index} aria-hidden={index === 1 || undefined}>
+                  {tickerNews} <span aria-hidden="true">•</span> {tickerMeta}
                 </p>
               ))}
             </div>
           </div>
+          {formattedUpdatedTime && (
+            <div className={styles.updated}>
+              <Clock size={15} aria-hidden="true" />
+              <span>Updated <time suppressHydrationWarning>{formattedUpdatedTime}</time></span>
+            </div>
+          )}
         </footer>
-      </div>
-    </div>
+      </main>
+    </PublicView>
   );
 }

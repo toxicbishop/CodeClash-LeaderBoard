@@ -1,0 +1,202 @@
+.podium {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(12px, 1.65vw, 22px);
+  margin-top: 22px;
+}
+
+.card {
+  --trim: #c18814;
+  --deep: light-dark(#784b00, #ffda83);
+  --ground: light-dark(#fbf1d5, #302919);
+  --inkline: light-dark(#dab55d, #796136);
+  --hair: light-dark(#e2cea1, #584a2c);
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 21px 17px;
+  border: 1px solid var(--hair);
+  border-top: 4px solid var(--trim);
+  background: var(--ground);
+}
+
+.card[data-rank="2"] {
+  --trim: #8492a1;
+  --deep: light-dark(#495b70, #c8d6e7);
+  --ground: light-dark(#edf0f3, #23282e);
+  --inkline: light-dark(#afbac5, #596979);
+  --hair: light-dark(#cdd3da, #414c57);
+}
+
+.card[data-rank="3"] {
+  --trim: #b76535;
+  --deep: light-dark(#924019, #ffba93);
+  --ground: light-dark(#f8e9dc, #32241e);
+  --inkline: light-dark(#d99f79, #805035);
+  --hair: light-dark(#e9c8ae, #5d402f);
+}
+
+.card::before {
+  content: attr(data-rank) / '';
+  position: absolute;
+  z-index: -1;
+  right: .045em;
+  bottom: -.065em;
+  font-weight: 850;
+  font-size: clamp(144px, 14vw, 181px);
+  line-height: .85;
+  letter-spacing: -.06em;
+  transform: skewX(-9deg);
+  -webkit-text-stroke: 1.65px var(--inkline);
+  color: transparent;
+}
+
+.card[data-rank="1"]::before {
+  right: .13em;
+}
+
+.label,
+.result {
+  display: flex;
+  align-items: center;
+}
+
+.label {
+  gap: 7px;
+  font-weight: 770;
+  font-size: 12px;
+  letter-spacing: .09em;
+  color: var(--deep);
+  text-transform: uppercase;
+}
+
+.label svg {
+  flex: none;
+}
+
+.identity {
+  flex: 1;
+  max-width: calc(100% - 74px);
+  margin: 14px 0 11px;
+}
+
+.name,
+.handle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.name {
+  font-size: clamp(18px, 1.85vw, 23px);
+  font-weight: 740;
+  letter-spacing: -.04em;
+}
+
+.handle,
+.others {
+  margin-top: 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: light-dark(#55554f, var(--soft));
+}
+
+.others {
+  color: var(--deep);
+  font-weight: 650;
+}
+
+.result {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.points {
+  font-size: 27px;
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+
+.points span {
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -.015em;
+  color: light-dark(#545550, var(--soft));
+}
+
+.result > span {
+  font-weight: 660;
+  font-size: 14px;
+  gap: 1px;
+}
+
+.result svg {
+  stroke-width: 2.6;
+}
+
+@media (max-width: 1110px) {
+  .card { padding: 15px 16px; }
+  .identity { max-width: calc(100% - 65px); }
+}
+
+@media (max-width: 885px) {
+  .card { padding: 13px; }
+  .card::before { font-size: 115px; }
+  .identity { max-width: calc(100% - 42px); }
+  .name { font-size: 17px; }
+  .points { font-size: 24px; }
+  .label { font-size: 11px; }
+  .result { gap: 8px; }
+}
+
+@media (max-width: 685px) {
+  .podium { margin-top: 16px; gap: 8px; }
+  .card { border-top-width: 3px; padding: 11px 9px 12px; }
+  .card::before { font-size: 66px; bottom: -.08em; -webkit-text-stroke-width: 1px; }
+  .identity { max-width: none; margin: 12px 0 10px; }
+  .name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: clamp(15px, 3.55vw, 18px);
+    line-height: 1.1;
+    text-wrap: balance;
+    white-space: normal;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+  }
+
+  .handle,
+  .points span { display: none; }
+  .others { font-size: 12px; }
+  .points { font-size: 21px; }
+  .points[data-long] { font-size: clamp(12px, 3.3vw, 18px); }
+  .label { gap: 4px; font-size: 10px; letter-spacing: .04em; }
+  .label svg { width: 13px; height: 13px; }
+  .result { gap: 4px; }
+  .result > span { font-size: 11px; }
+}
+
+@media (max-width: 500px) {
+  .result > span { display: none; }
+  .card::before { font-size: 52px; }
+  .identity { margin-top: 10px; }
+}
+
+@media (max-width: 380px) {
+  .card { padding: 10px 6px; }
+  .podium { gap: 5px; }
+  .label { font-size: 9.5px; }
+  .name { font-size: 14px; }
+  .card::before { font-size: 45px; }
+}
+
+@media print {
+  .podium { display: none; }
+}

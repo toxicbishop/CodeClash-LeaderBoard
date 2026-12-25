@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { Brand } from '@/components/competition/PublicView';
 import { cn } from '@/lib/utils';
+import styles from './FatFooter.module.css';
 
 interface FatFooterProps {
   currentCompetitionSlug?: string;
@@ -7,212 +9,39 @@ interface FatFooterProps {
 }
 
 export function FatFooter({ currentCompetitionSlug, className }: FatFooterProps = {}) {
-  const currentYear = 2026;
-  const leaderboardHref = currentCompetitionSlug
-    ? `/leaderboard?comp=${currentCompetitionSlug}`
-    : '/leaderboard';
+  const leaderboardHref = currentCompetitionSlug ? `/leaderboard?comp=${currentCompetitionSlug}` : '/leaderboard';
+  const groups = [
+    { title: 'Leaderboard', links: [['Live standings', leaderboardHref], ['Contest overview', '/']] },
+    { title: 'Portals', links: [['Competition administrator', '/admin'], ['Lab administrator portal', '/lab-admin'], ['Sign in', '/login'], ['Manage competitions', '/admin/competitions']] },
+    { title: 'Policies', links: [['Terms & conditions', '/terms'], ['Privacy policy', '/privacy'], ['Fair play rules', '/fair-play'], ['Tiebreaking criteria', '/tiebreakers']] },
+  ];
 
   return (
-    <footer className={cn('mt-24 border-t border-border bg-background text-xs text-muted-foreground', className)}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
-          {/* Brand & Overview */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-sm text-primary">
-                Code Clash
-              </span>
-              <span className="text-border">/</span>
-              <span className="text-sm text-muted-foreground">
-                Score Consolidation
-              </span>
-            </div>
-
-            <p className="text-xs text-muted-foreground leading-relaxed max-w-sm">
-              Consolidated scoring engine for Code Clash. Ingests submissions across lab contest sets, resolves multi-set tiebreakers, and calculates cutoffs and qualifier standings.
-            </p>
-
-            {/* Social Media Handles */}
-            <div className="flex items-center gap-2.5 pt-1">
-              <a
-                href="https://www.linkedin.com/in/kssem-csbs-admin-b530232b5/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                title="LinkedIn — KSSEM CSBS"
-                className="size-8 rounded-lg border border-border bg-secondary/70 flex items-center justify-center text-muted-foreground hover:border-brand/50 hover:text-primary transition-colors"
-              >
-                <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-                  <rect width="4" height="12" x="2" y="9" />
-                  <circle cx="4" cy="4" r="2" />
-                </svg>
-              </a>
-              <a
-                href="https://www.instagram.com/kssem_csbs/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                title="Instagram — @kssem_csbs"
-                className="size-8 rounded-lg border border-border bg-secondary/70 flex items-center justify-center text-muted-foreground hover:border-brand/50 hover:text-primary transition-colors"
-              >
-                <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
-                </svg>
-              </a>
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-                title="GitHub"
-                className="size-8 rounded-lg border border-border bg-secondary/70 flex items-center justify-center text-muted-foreground hover:border-brand/50 hover:text-primary transition-colors"
-              >
-                <svg className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
-                  <path d="M9 18c-4.51 2-5-2-7-2" />
-                </svg>
-              </a>
-              <a
-                href="https://x.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="X"
-                title="X"
-                className="size-8 rounded-lg border border-border bg-secondary/70 flex items-center justify-center text-muted-foreground hover:border-brand/50 hover:text-primary transition-colors"
-              >
-                <svg className="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
+    <footer className={cn(styles.footer, className)}>
+      <div className={styles.inner}>
+        <div className={styles.grid}>
+          <div className={styles.intro}>
+            <div className={styles.brand}><Brand /></div>
+            <p className={styles.description}>Consolidated scoring and official standings for Code Clash across lab contest sets.</p>
+            <div className={styles.social}>
+              <a href="https://www.linkedin.com/in/kssem-csbs-admin-b530232b5/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z" /><circle cx="4" cy="4" r="2" /></svg></a>
+              <a href="https://www.instagram.com/kssem_csbs/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg></a>
+              <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3-.3 6-1.5 6-5.5 0-1.25-.5-2.25-1.3-3 .13-.3.55-1.75-.15-3.5 0 0-1.05-.35-3.5 1.3a12 12 0 0 0-6 0C6.6 2.15 5.55 2.5 5.55 2.5c-.7 1.75-.28 3.2-.15 3.5a4.3 4.3 0 0 0-1.3 3c0 4 3 5.2 6 5.5-.8.8-1.1 2-1 3.5v4M9 18c-4.51 1.5-5-2-7-2" /></svg></a>
+              <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.66l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.244 2.25H8.07l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg></a>
             </div>
           </div>
-
-          {/* Column 1: Leaderboard */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-foreground">
-              Leaderboard
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <Link
-                  href={leaderboardHref}
-                  className="hover:text-primary transition-colors"
-                >
-                  Live standings
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/"
-                  className="hover:text-primary transition-colors"
-                >
-                  Contest overview
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 2: Portals */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-foreground">
-              Portals
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <Link
-                  href="/admin"
-                  className="hover:text-primary transition-colors"
-                >
-                  Competition administrator
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/lab-admin"
-                  className="hover:text-primary transition-colors"
-                >
-                  Lab administrator portal
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/login"
-                  className="hover:text-primary transition-colors"
-                >
-                  Sign in
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/admin/competitions"
-                  className="hover:text-primary transition-colors"
-                >
-                  Manage competitions
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Policies */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-semibold text-foreground">
-              Policies
-            </h4>
-            <ul className="space-y-2">
-              <li>
-                <Link
-                  href="/terms"
-                  className="hover:text-primary transition-colors"
-                >
-                  Terms & conditions
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/privacy"
-                  className="hover:text-primary transition-colors"
-                >
-                  Privacy policy
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/fair-play"
-                  className="hover:text-primary transition-colors"
-                >
-                  Fair play rules
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/tiebreakers"
-                  className="hover:text-primary transition-colors"
-                >
-                  Tiebreaking criteria
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {groups.map(group => (
+            <div key={group.title}>
+              <h2 className={styles.heading}>{group.title}</h2>
+              <ul className={styles.links}>
+                {group.links.map(([label, href]) => <li key={href}><Link href={href}>{label}</Link></li>)}
+              </ul>
+            </div>
+          ))}
         </div>
-
-        {/* Bottom Legal Bar */}
-        <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-muted-foreground">
-          <div>
-            &copy; {currentYear} Code Clash Leaderboard System. All rights reserved.
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link href="/terms" className="hover:text-foreground hover:underline">
-              Terms & conditions
-            </Link>
-            <span className="text-border">&bull;</span>
-            <Link href="/privacy" className="hover:text-foreground hover:underline">
-              Privacy policy
-            </Link>
-          </div>
+        <div className={styles.legal}>
+          <span>© 2026 Code Clash Leaderboard System. All rights reserved.</span>
+          <div className={styles.legalLinks}><Link href="/terms">Terms & conditions</Link><span aria-hidden="true">·</span><Link href="/privacy">Privacy policy</Link></div>
         </div>
       </div>
     </footer>

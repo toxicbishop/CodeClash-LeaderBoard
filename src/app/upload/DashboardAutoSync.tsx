@@ -1,5 +1,8 @@
 'use client';
 
+import workspace from '@/components/workspace/Workspace.module.css';
+import styles from './Lab.module.css';
+
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -92,7 +95,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
   const errorEntries = sets.filter((set) => errors[set.set_id]);
 
   return (
-    <div className="border-y border-border py-3 space-y-2.5">
+    <div className={styles.notice + " " + styles.neutral}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-xs">
           <span
@@ -105,7 +108,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
             }`}
           />
           <div>
-            <p className="font-semibold text-zinc-900 dark:text-zinc-100">
+            <p className={workspace.panelTitle}>
               {isPaused
                 ? 'Dashboard Auto-Sync paused'
                 : approvedSets.length > 0
@@ -114,7 +117,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
                   : `Dashboard Auto-Sync active — syncing ${approvedSets.length} approved ${approvedSets.length === 1 ? 'set' : 'sets'} every 30s`
                 : `Waiting for Super Admin approval on ${pendingSets.length} ${pendingSets.length === 1 ? 'set' : 'sets'}`}
             </p>
-            <p className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
+            <p className={workspace.muted}>
               Cycles: {syncCycles}
               {lastSyncedAt ? ` · Last synced: ${lastSyncedAt}` : ''}
               {pendingSets.length > 0 && approvedSets.length > 0
@@ -127,11 +130,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
         <button
           type="button"
           onClick={() => setIsPaused((p) => !p)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
-            isPaused
-              ? 'bg-indigo-600 hover:bg-indigo-500 border-indigo-500 text-white'
-              : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-          }`}
+          className={isPaused ? workspace.primary : workspace.button}
         >
           {isPaused ? 'Resume Auto-Sync' : 'Pause Auto-Sync'}
         </button>
@@ -142,7 +141,7 @@ export function DashboardAutoSync({ sets }: { sets: DashboardSyncSetItem[] }) {
           {errorEntries.map((set) => (
             <div
               key={set.set_id}
-              className="text-[11px] text-red-600 dark:text-red-400 border-l-2 border-red-500 pl-3 py-1"
+              className={styles.notice + " " + styles.bad}
             >
               <span className="font-semibold">
                 Round {set.round_number} · {set.set_name}:

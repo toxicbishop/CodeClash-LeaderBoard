@@ -2,6 +2,8 @@
 
 import { useActionState, useState } from 'react';
 import { login, type ActionState } from './actions';
+import workspace from '@/components/workspace/Workspace.module.css';
+import styles from './Entry.module.css';
 
 const initialState: ActionState = { error: null };
 
@@ -11,22 +13,22 @@ export function LoginForm() {
   const visibilityLabel = passwordVisible ? 'Hide password' : 'Show password';
 
   return (
-    <form action={formAction} className="login-form space-y-4">
+    <form action={formAction} className={styles.form}>
       {state.error && (
-        <div className="rounded-md bg-red-500/10 border border-red-500/20 p-4 text-xs text-red-600 dark:text-red-400">
-          <p className="font-medium">{state.error}</p>
+        <div className={styles.error} role="alert">
+          <p>{state.error}</p>
         </div>
       )}
 
-      <div className="space-y-4">
-        <div>
+      <div className={styles.formFields}>
+        <div className={styles.formField}>
           <label
             htmlFor="email"
-            className="block text-xs font-medium text-zinc-900 dark:text-zinc-100"
+            className={workspace.label}
           >
             Username
           </label>
-          <div className="mt-1">
+          <div>
             <input
               id="email"
               name="email"
@@ -34,19 +36,19 @@ export function LoginForm() {
               placeholder="Username"
               autoComplete="username"
               required
-              className="block w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+              className={workspace.field}
             />
           </div>
         </div>
 
-        <div>
+        <div className={styles.formField}>
           <label
             htmlFor="password"
-            className="block text-xs font-medium text-zinc-900 dark:text-zinc-100"
+            className={workspace.label}
           >
             Password
           </label>
-          <div className="relative mt-1">
+          <div className={styles.password}>
             <input
               id="password"
               name="password"
@@ -54,7 +56,7 @@ export function LoginForm() {
               placeholder="Password"
               autoComplete="current-password"
               required
-              className="block w-full h-10 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 pl-4 pr-12 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 [&::-ms-reveal]:hidden"
+              className={workspace.field}
             />
             <button
               type="button"
@@ -62,7 +64,7 @@ export function LoginForm() {
               aria-controls="password"
               title={visibilityLabel}
               onClick={() => setPasswordVisible((visible) => !visible)}
-              className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+              className={styles.passwordToggle}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="size-4">
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
@@ -74,11 +76,11 @@ export function LoginForm() {
         </div>
       </div>
 
-      <div className="pt-2">
+      <div>
         <button
           type="submit"
           disabled={isPending}
-          className="w-full h-11 flex items-center justify-center px-4 rounded-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`${workspace.primary} ${styles.submit}`}
         >
           {isPending ? 'Signing in...' : 'Sign in'}
         </button>

@@ -1,5 +1,5 @@
-import Link from 'next/link';
-import { FatFooter } from '@/components/FatFooter';
+import { DocumentView } from '@/components/competition/DocumentView';
+
 
 export const metadata = {
   title: 'Tiebreaking Criteria | Code Clash 2026',
@@ -8,18 +8,7 @@ export const metadata = {
 
 export default function TiebreakersPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
-      <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400">
-            &larr; Code Clash Portal
-          </Link>
-          <span className="text-xs text-zinc-400 font-mono">Last updated: November 2026</span>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 sm:p-12 space-y-8">
+    <DocumentView>
           <div>
             <h1 className="text-2xl sm:text-3xl font-medium text-zinc-900 dark:text-zinc-50">
               Tiebreaking Specification
@@ -109,10 +98,6 @@ export default function TiebreakersPage() {
               </p>
             </section>
           </div>
-        </div>
-      </main>
-
-      <FatFooter />
-    </div>
+        </DocumentView>
   );
 }
