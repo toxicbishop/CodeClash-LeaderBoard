@@ -6,10 +6,10 @@ The **Coding Competition – Centralized Leaderboard Management System** (Versio
 
 The application receives leaderboard data from multiple contest sets across multiple rounds — either via live HackerRank API auto-sync (every **30 seconds**) or file upload — automatically validates data, consolidates candidate scores into a unified dataset per round, calculates overall rankings using a configurable lexicographical tie-breaking engine, and publishes an authoritative unified leaderboard.
 
-Version 2.0 introduces dedicated, read-only monitoring dashboards for the **Principal** and **HOD** (Head of Department), granting institutional authorities full visibility into competition progress, participant statistics, and leaderboard status without granting data modification privileges.
+The **Principal** and **Head of Department (HOD)** review published results on the same leaderboard as contestants and spectators.
 
 > [!IMPORTANT]
-> Each competition round is **fully independent**. Scores are not cumulated across rounds. Each round produces its own leaderboard snapshot. The public leaderboard displays clickable round tabs; the active round is highlighted with a live pulse indicator.
+> Each round has its own leaderboard snapshot. Scores do not carry over. Use the round selector to switch between published rounds.
 
 ---
 
@@ -29,8 +29,7 @@ The original application specification followed a distributed **multi-lab admini
 | **Leaderboard Consolidation** | Combine lab uploads | Combine all contest-set leaderboards within a round into a unified ranking |
 | **Round Support** | Single-round | Multi-round (1–4 rounds per set; rounds independent, not cumulated) |
 | **Ranking Scope** | Unified ranking across physical lab uploads | Unified ranking across all contest sets per round without fixed per-set quotas |
-| **Institutional Monitoring**| Primarily administrator-focused | Dedicated read-only dashboards for Principal and HOD |
-| **Permissions Model** | Lab-admin-oriented segregation | Centralized admin + strict read-only institutional monitoring roles |
+| **Permissions Model** | Lab-admin-oriented segregation | Centralized administration and read-only access to published standings for HOD and Principal accounts |
 | **Publication Workflow** | Administrator-controlled | Controlled approval, immutable per-round snapshots, and audited publication |
 
 ```mermaid
@@ -53,10 +52,8 @@ flowchart TD
         ENG --> APP["Admin Approval Gate"]
         APP --> CON["Consolidation & Ranking Engine (per round)"]
         CON --> SA["Super Admin Publication"]
-        SA --> PUB_LB["Published Unified Leaderboard (per round)"]
-        PUB_LB -.->|Read-Only Monitoring| HOD["HOD Dashboard"]
-        PUB_LB -.->|Read-Only Monitoring| PRIN["Principal Dashboard"]
-        PUB_LB --> CONT["Contestants / Public (/leaderboard)"]
+        SA --> PUB_LB["Published standings by round (/leaderboard)"]
+        PUB_LB --> CONT["Contestants, public viewers, HOD and Principal"]
     end
 ```
 
@@ -103,17 +100,16 @@ The system defines four authenticated user roles and a public viewer tier:
 flowchart TD
     SA["Super Admin / Competition Admin\n(Full Authority)"]
     MLA["Master Lab Admin\n(Centralized Uploads & Consolidation)"]
-    PRIN["Principal\n(Read-Only Institutional Monitor)"]
-    HOD["Head of Department (HOD)\n(Read-Only Institutional Monitor)"]
-    PUB["Public / Contestants\n(Unified Leaderboard Display)"]
+    STAFF["HOD and Principal"]
+    PUB["Public and contestants"]
+    LB["Published standings (/leaderboard)"]
 
     SA -->|Configures Sets, Rules, Approvals & Publish| MLA
-    SA -->|Maintains Accounts| PRIN
-    SA -->|Maintains Accounts| HOD
+    SA -->|Maintains accounts| STAFF
     MLA -->|Uploads Set Files & Generates Standings| SA
-    SA -->|Publishes Snapshot| PUB
-    SA -.->|Live Status & Snapshots| PRIN
-    SA -.->|Live Status & Snapshots| HOD
+    SA -->|Publishes a round| LB
+    STAFF -->|Read only| LB
+    PUB -->|Read only| LB
 ```
 
 ### 1. Super Admin / Competition Admin
@@ -137,26 +133,11 @@ flowchart TD
 * Generates the consolidated leaderboard once all required sets for a round are approved.
 * Cannot publish the leaderboard independently without Super Admin authorization.
 
-### 3. Head of Department (HOD)
-* Dedicated, read-only institutional monitoring dashboard.
-* Monitors overall competition progress, participant metrics, and upload completion per round.
-* Inspects individual set-wise leaderboards and switches between rounds and sets.
-* Views the draft and published unified leaderboard, including Top-K qualified participants.
-* Inspects the configured ranking methodology and tie-breaking criteria for transparency.
-* Cannot upload, modify, delete data, or publish results.
+### 3. Head of Department (HOD) and Principal
+Both roles sign in at `/login` and land on `/leaderboard`. They can check published rankings, qualifying spots, and ties at the cutoff. They cannot manage uploads, edit results, or publish standings.
 
-### 4. Principal
-* Dedicated, read-only institutional oversight dashboard.
-* Monitors campus-wide competition metrics and total participant counts.
-* Observes contest-set upload and approval statuses per round.
-* Inspects set-wise and unified rankings, Top-K rosters, and applied tie-breaking rules.
-* Strictly read-only access enforced on the backend via Supabase RLS.
-
-### 5. Public / Contestants / Spectators
-* Views the unified published leaderboard via `/leaderboard` or `/competitions/[slug]/leaderboard`.
-* Navigates round tabs — completed rounds shown as greyed-out; the active round shows a green pulse.
-* Uses real-time search, set-filtering, and CSV/print export tools.
-* Leaderboard refreshes on publication when Auto Sync is enabled.
+### 4. Public viewers, contestants, and spectators
+Anyone can open `/leaderboard` without signing in. All viewers can select a published round, search by participant name or handle, filter by qualification status, and export or print the results.
 
 ---
 
@@ -186,8 +167,7 @@ While designed as a generic, reusable competition management platform, the prima
 * Configurable lexicographical ranking engine supporting dynamic tie-breaking priorities.
 * Shared rank support (e.g., 1, 2, 2, 4) and configurable Top-K boundary tie handling.
 * Super Admin approval gates and immutable published snapshot versioning per round (`v1.0`, `v2.0`).
-* Dedicated read-only monitoring dashboards for Principal and HOD.
-* High-contrast public/contestant unified leaderboard with round tabs, search, set filtering, event-driven updates, and CSV exports.
+* A shared leaderboard with a round selector, search, qualification filters, live updates, and CSV and PDF exports.
 * Complete system audit trails for administrative accountability.
 
 ### Out of Scope

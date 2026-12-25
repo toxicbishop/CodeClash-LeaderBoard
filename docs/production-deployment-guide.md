@@ -14,8 +14,8 @@ flowchart TD
 
     subgraph Hosting["Application Layer (e.g. Vercel)"]
         Next["Next.js Web App<br/>(Webpack, React, Server Actions)"]
-        Proj["Auditorium Projector Screen<br/>(/leaderboard?comp=slug)"]
-        Mon["Institutional Monitor Portal<br/>(/monitor & /monitor/login)"]
+        Proj["Auditorium Projector Screen<br/>(/leaderboard/projector?comp=slug)"]
+        Standings["Published Standings<br/>(/leaderboard?comp=slug)"]
         Admin["Admin & Review Matrix<br/>(/admin & /upload)"]
     end
 
@@ -29,7 +29,7 @@ flowchart TD
     Next <--> Auth
     Next <--> Postgres
     Next --> Proj
-    Next --> Mon
+    Next --> Standings
     Next --> Admin
 ```
 
@@ -95,7 +95,7 @@ COMPETITION_ADMIN_PASSWORD=<strong-random-password>
 MASTER_LAB_ADMIN_EMAIL=masterlab@institution.edu
 MASTER_LAB_ADMIN_PASSWORD=<strong-random-password>
 
-# Institutional Monitors
+# HOD and Principal accounts for read-only standings
 HOD_EMAIL=hod.cse@institution.edu
 HOD_PASSWORD=<strong-random-password>
 
@@ -165,7 +165,7 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
 6. Repeat for Sets B, C, and D.
 
 > [!NOTE]
-> Rounds are **independent** — scores are not carried forward between rounds. Each round produces its own leaderboard snapshot. The public leaderboard displays round tabs with the active round highlighted.
+> Each round has its own leaderboard snapshot. Scores do not carry over. Use the round selector to switch between published rounds.
 
 ---
 
@@ -183,7 +183,7 @@ For each contest set (`Set A`, `Set B`, `Set C`, `Set D`) and each round:
 | T + 47 min | Super Admin reviews, approves, generates & publishes Round 1 snap  |
 | T + 48 min | Auditorium Projector refreshes on publication            |
 | T + 55 min | Round 2 Begins — repeat ingestion steps for Round 2 sets           |
-| T + 140 min| HOD & Principal download official signed CSV export                |
+| T + 140 min| HOD and Principal review and export the published standings       |
 +----------------------------------------------------------------------------------+
 ```
 
@@ -245,10 +245,10 @@ To remove the sync job permanently, run `select cron.unschedule('hackerrank-live
   - Status transitions to `PUBLISHED`.
   - The public leaderboard and auditorium projector refresh automatically when new standings are published.
 
-#### 7. Institutional Sign-Off & CSV Export
-- HOD and Principal log in at `https://<your-app-domain>/monitor/login`.
-- Verify competition summary metrics and Set A/B/C/D participant counts per round.
-- Click **↓ Download Official CSV** to retrieve the immutable, timestamped audit CSV file with formula injection protection.
+#### 7. Review and export published results
+1. Sign in as HOD or Principal at `https://<your-app-domain>/login`. The app opens `/leaderboard` with read-only access.
+2. Confirm the competition name and choose the published round. Check the qualifying spots and review any ties at the cutoff.
+3. For a complete round export, clear the search field and select **All**. Choose **Export** → **Export CSV** or **Export PDF**. Both downloads reflect the current filters.
 
 ---
 

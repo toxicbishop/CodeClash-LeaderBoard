@@ -4,7 +4,7 @@ This system is a **Coding Competition – Centralized Leaderboard Management Sys
 
 The architecture uses a **centralized contest-set model** with **multi-round support**. A centralized **Master Lab Admin** ingests results for each contest set and round — either via live HackerRank API auto-sync (every **30 seconds**) or by uploading CSV/Excel files. The system validates incoming data, deduplicates within-round entries, consolidates approved results, applies configurable lexicographical tie-breaking rules, and publishes an authoritative unified leaderboard per round (highlighting Top-K qualified participants).
 
-Dedicated, read-only monitoring dashboards for the **Principal** and **HOD** allow institutional observers to track live competition progress, inspect set-wise and round-wise rankings, and verify tie-breaking transparency without administrative edit permissions.
+The **Principal** and **Head of Department (HOD)** sign in at `/login` and go directly to `/leaderboard`. They can review published rounds, check who qualified, and export standings with read-only access.
 
 ---
 
@@ -13,11 +13,11 @@ Dedicated, read-only monitoring dashboards for the **Principal** and **HOD** all
 | Document | Purpose |
 | :--- | :--- |
 | [Project Scope](./project-scope.md) | System objectives, architectural evolution (v1.0 vs v2.0), user roles, multi-round contest structure, event parameters, and scope boundaries |
-| [Functional Requirements](./functional-requirements.md) | The 10 core functional modules including multi-round sets, 30 s auto-sync, finite state lifecycle, security rules, and edge-case handling |
+| [Functional Requirements](./functional-requirements.md) | Core modules, role permissions, multi-round sets, live sync, publication, and edge cases |
 | [Data Model](./data-model.md) | Relational database schema including `round_number` on `contest_sets` and `leaderboard_snapshots`, column mappings, and integrity constraints |
 | [Workflows](./workflows.md) | End-to-end operational workflow covering live API sync, per-round approval gates, consolidation, and publication |
 | [Tech Stack and Architecture](./tech-stack.md) | Next.js App Router + React + TypeScript + Tailwind CSS + Supabase architecture, real-time sync design, and route tree |
-| [Decisions and Delivery Plan](./decisions-and-delivery.md) | 5-phase delivery roadmap, architectural decisions register, and 18-point verification test matrix |
+| [Decisions and Delivery Plan](./decisions-and-delivery.md) | Delivery phases, architectural decisions, and acceptance tests |
 | [Production Deployment Guide](./production-deployment-guide.md) | End-to-end production deployment runbook, Supabase migration steps, Vercel configuration, and event-day schedule |
 | [Research References](./research-references.md) | Source specifications, reference implementations, scoring guidelines, and integration dependencies |
 

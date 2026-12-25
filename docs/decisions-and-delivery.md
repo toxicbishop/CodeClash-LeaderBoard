@@ -1,6 +1,6 @@
 # Decisions and Delivery Plan
 
-This document formalizes the phased implementation roadmap, architectural decisions register, and verification test matrix matching Sections 14, 17, and 18 of `Revised_LeaderBoardManagement(CodeClash).docx` (Version 2.0).
+This roadmap, decisions register, and test matrix adapt Sections 14, 17, and 18 of `Revised_LeaderBoardManagement(CodeClash).docx` (Version 2.0) to the current application.
 
 ---
 
@@ -11,7 +11,6 @@ flowchart LR
     P1["Phase 1: Core Infrastructure, Contest Sets & RBAC"] --> P2["Phase 2: Centralized Upload & Validation Engine"]
     P2 --> P3["Phase 3: Consolidation & Lexicographical Ranking"]
     P3 --> P4["Phase 4: Publication, Public Leaderboard & Exports"]
-    P4 --> P5["Phase 5: Principal & HOD Monitoring Dashboards"]
 ```
 
 ### Phase 1: Core Infrastructure, Contest Sets & Role-Based Access Control
@@ -19,8 +18,8 @@ flowchart LR
   * Initialize Supabase PostgreSQL database with SQL migrations and Row-Level Security (RLS) policies for: `profiles`, `competitions`, `contest_sets`, `uploads`, `participants`, `results`, `tiebreaker_rules`, `leaderboard_snapshots`, `leaderboard_entries`, and `audit_logs`.
   * Implement Supabase Auth session-based authentication with role-based guards: `SUPER_ADMIN`, `MASTER_LAB_ADMIN`, `HOD`, and `PRINCIPAL`.
   * Build Super Admin competition management: competition setup, dynamic multi-round contest set configuration (e.g., Set A, Set B, Set C, Set D across Rounds 1–4 via `round_number`), and user account provisioning.
-  * Build base Master Lab Admin console and dedicated monitoring shells for HOD and Principal.
-* **Exit Condition:** Super Admin can configure a competition with 4 contest sets (and optional multi-round slugs) and assign Master Lab Admin, HOD, and Principal accounts; each user can sign in and land on their respective dashboard.
+  * Route staff from `/login` to the appropriate page for their role.
+* The phase is complete when a Super Admin can configure a competition with four sets and provision staff accounts. Master Lab Admins reach `/upload`, and HOD and Principal accounts reach `/leaderboard` after sign-in.
 
 ---
 
@@ -62,24 +61,12 @@ flowchart LR
   * One-click **Publish Leaderboard** generating an immutable round-scoped snapshot (`v1.0`).
   * Simplified public and contestant leaderboard route (`/leaderboard` and `/competitions/[slug]/leaderboard`):
     * High-contrast, responsive layout optimized for auditoriums, lab projectors, and mobile screens.
-    * Round tab switcher and automatic updates via Supabase Realtime.
-    * Search by participant name/code, filter by contest set, and toggle Top-K view.
-    * Visual podium cards and qualification badges for Top-K contestants.
-  * Export service: One-click export to CSV, Excel (`.xlsx`), and print-friendly PDF.
+    * Round selector and automatic updates via Supabase Realtime.
+    * Search by participant name or handle and filter by qualification status.
+    * Podium cards for the top three ranks and qualification badges in the standings.
+  * Export the selected results as CSV or PDF, or print them.
   * Versioned republication workflow (`v2.0`) in case of post-publication adjustments.
-* **Exit Condition:** The unified leaderboard is live on `/leaderboard`, refreshes on publication, displays identical rankings to all lab monitors simultaneously, and exports clean CSV/Excel files.
-
----
-
-### Phase 5: Principal and HOD Monitoring Dashboards
-* **Scope:**
-  * Dedicated monitoring route (`/monitoring`) accessible to HOD and Principal accounts.
-  * Metrics overview: Total participants, contest sets count, upload completion ($N/N$), approval status, Top-K threshold, and publication state.
-  * Set-wise leaderboard tab switcher (inspect Set A, Set B, Set C, Set D standings).
-  * Unified leaderboard view with real-time draft/provisional and published indicators.
-  * Ranking transparency card detailing the exact tie-breaking criteria in priority order.
-  * Strict read-only backend enforcement blocking all state mutations (upload, edit, delete, publish).
-* **Exit Condition:** Principal and HOD log into independent monitoring dashboards, view real-time contest progress and set-wise leaderboards, but receive HTTP 403 Forbidden on any administrative write endpoint.
+* The phase is complete when all viewers see the same published rankings for a round and the exported rows match the selected filters.
 
 ---
 
@@ -97,7 +84,7 @@ flowchart LR
 | **Shared Ranks** | **Confirmed** | Equal scores across all criteria share rank (e.g., 1, 1, 3) rather than arbitrary alphabetical ordering. |
 | **Top-K Cutoff Ties** | **Configurable** | Super Admin reviews boundary ties and applies pre-approved institutional policy. |
 | **Contest-Set Equivalence**| **Review** | Organizers must verify equivalence of questions, marks, and duration before comparing raw scores. |
-| **Institutional Monitoring**| **Confirmed** | Dedicated read-only dashboards for Principal and HOD. |
+| **Staff access to results** | **Confirmed** | HOD and Principal accounts have read-only access to published standings at `/leaderboard`. |
 | **Snapshot Immutability** | **Confirmed** | Published snapshots are immutable (`v1.0`); post-publication fixes yield version `v2.0`. |
 | **Public Endpoint** | **Confirmed** | Clean `/leaderboard` route showing contestant-facing unified standings. |
 | **Multi-Round Support** | **Confirmed** | Each contest set supports 1–4 independent rounds (`round_number` 1–4) with distinct HackerRank slugs; scores do not carry over between rounds. |
@@ -126,8 +113,8 @@ Every milestone must pass this verification test plan:
 | **TC-13** | Shared rank assignment | Two contestants tied on all criteria receive identical rank (e.g. Rank 1, 1, 3). |
 | **TC-14** | Top-K qualification and boundary tie | Highlights Top-K contestants; alerts Super Admin if ties occur at the qualification threshold. |
 | **TC-15** | Leaderboard publication | Super Admin clicks publish; generates immutable snapshot `v1.0` and activates `/leaderboard`. |
-| **TC-16** | Export published leaderboard | Downloaded CSV/Excel matches onscreen rankings, scores, and qualification statuses. |
-| **TC-17** | Principal and HOD monitoring view | Both log in, view live competition metrics, set-wise leaderboards, and unified standings. |
-| **TC-18** | Institutional read-only enforcement | Principal or HOD attempting to POST to `/api/sets/:id/uploads` receives HTTP 403 Forbidden. |
+| **TC-16** | Export published leaderboard | CSV and PDF downloads match the filtered rankings, scores, and qualification statuses. |
+| **TC-17** | HOD and Principal sign-in | Signing in at `/login` with either role opens `/leaderboard`. The selected round shows the same published results as the public view. |
+| **TC-18** | Read-only access | Neither role can upload results, change scores or ranking rules, approve uploads, or publish a round. |
 | **TC-19** | Multi-round set creation | Admin creates Set A with 3 rounds, each with a distinct HackerRank slug; 3 `contest_sets` rows created with `round_number` 1, 2, 3. |
 | **TC-20** | Round independence | Scores from Round 1 are not carried over to the Round 2 leaderboard or snapshot. |

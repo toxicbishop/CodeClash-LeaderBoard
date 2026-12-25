@@ -4,7 +4,7 @@
 
 The system is a modular, type-safe full-stack web application implementing the centralized leaderboard management platform. It uses **Next.js (App Router), React, TypeScript, Tailwind CSS, and Supabase (PostgreSQL + Auth + Row-Level Security)** as its primary stack.
 
-This architecture provides unified end-to-end type safety between the ingestion service, relational database schemas, and client interfaces, while delivering high-performance rendering for auditorium displays, administrative consoles, and institutional monitoring dashboards.
+Administrators use the competition and upload consoles to prepare results. Once a round is published, contestants, the HOD, and the Principal see the same standings. The projector displays those results in a layout designed for auditorium screens.
 
 ---
 
@@ -13,9 +13,9 @@ This architecture provides unified end-to-end type safety between the ingestion 
 | Layer | Technology | Version / Tool | Responsibility |
 | :--- | :--- | :--- | :--- |
 | **Web Framework** | Next.js (App Router) | 15+ | Full-stack routing, Server Actions, Server Components, and REST API route handlers |
-| **UI Library** | React | 19+ | Reactive, accessible administrative, monitoring, and leaderboard components |
+| **UI Library** | React | 19+ | Interactive admin controls and leaderboard components |
 | **Language** | TypeScript | 5+ | Shared type definitions across models, validators, and endpoints |
-| **Styling** | Tailwind CSS | 4+ (PostCSS) | High-contrast projector displays, responsive admin and monitoring layouts |
+| **Styling** | Tailwind CSS | 4+ (PostCSS) | High-contrast projector displays and responsive admin and leaderboard layouts |
 | **Database** | PostgreSQL | 17 (via Supabase) | ACID-compliant storage for users, contest sets, uploads, results, and immutable snapshots |
 | **BaaS / Auth** | Supabase | Hosted | PostgreSQL hosting, Auth (email/password, session tokens), Row-Level Security policies |
 | **Data Access** | Supabase JS Client | `@supabase/supabase-js` | Typed queries, session management, server-side service-role client for privileged operations |
@@ -31,12 +31,19 @@ This architecture provides unified end-to-end type safety between the ingestion 
 ## Application Route Structure
 
 ### 1. Public & Contestant Routes
-* `/`: Home landing page, active competition status, and quick links to the leaderboard and sign-in portal.
-* `/leaderboard`: Simplified, direct unified leaderboard route for contestants and auditorium displays.
-* `/competitions/[slug]/leaderboard`: Detailed competition leaderboard with **per-round tabs**, contestant search, podium views, event-driven updates, and CSV exports.
+* `/` shows the competition overview and links to the leaderboard and sign-in page.
+* `/leaderboard` shows published standings with a round selector, podium, participant search, qualification filters, and CSV, PDF, and print options.
+* `/competitions/[slug]/leaderboard` redirects to `/leaderboard?comp=[slug]`.
+* `/leaderboard/projector` displays the selected round on a large screen.
 
 ### 2. Authentication
-* `/login`: Unified login portal redirecting users to their designated view based on role (`SUPER_ADMIN`, `MASTER_LAB_ADMIN`, `HOD`, or `PRINCIPAL`).
+All staff sign in at `/login`. The app redirects each account according to its role.
+
+| Role | Destination | Purpose |
+| --- | --- | --- |
+| `SUPER_ADMIN` | `/admin` | Configure competitions, review submissions, and publish results |
+| `MASTER_LAB_ADMIN` | `/upload` | Manage contest sets and sync results |
+| `HOD`, `PRINCIPAL` | `/leaderboard` | Review and export published standings with read-only access |
 
 ### 3. Master Lab Admin Console (`/upload`)
 * Upload dashboard listing contest sets per round for the active competition.
@@ -45,29 +52,24 @@ This architecture provides unified end-to-end type safety between the ingestion 
 * Re-upload controls that create versioned uploads (`v1`, `v2`).
 
 ### 4. Competition Administrator Portal (`/admin`)
-* `/admin`: Master operational dashboard displaying real-time upload status across all contest sets and rounds.
-* `/admin/competitions`: Competition creation, scheduling, and Top-K settings.
-* `/admin/competitions/[id]/sets/new`: Multi-round contest set creation — select number of rounds (1–4) via pill selector; enter a distinct HackerRank slug for each round.
-* `/admin/competitions/[id]/submissions`: Submission review — validation summaries, row-level errors, **Approve** / **Reject** actions.
-* `/admin/competitions/[id]/rules`: Configurable lexicographical tie-breaking engine.
-* `/admin/competitions/[id]/leaderboard`: Formal snapshot generation, approval, and publication.
-
-### 5. Principal & HOD Monitoring Portal (`/monitor`)
-* `/monitor`: Dedicated read-only institutional monitoring dashboard.
-* Overview statistics: total participants, contest set counts, upload and approval completion, publication state.
-* **Set-Wise & Round Tab Switcher**: Switch between rounds and sets to inspect specific leaderboards.
-* Strictly read-only; administrative mutation endpoints return 403 on the server.
+* `/admin` shows recent competitions and pending approvals.
+* `/admin/users/new` creates Master Lab Admin, HOD, and Principal accounts.
+* `/admin/competitions` lists competitions and links to the creation form.
+* `/admin/competitions/[id]` brings together contest sets, upload status, snapshot generation, and publication.
+* `/admin/competitions/[id]/sets/new` creates a contest set with a distinct HackerRank slug for each round.
+* `/admin/competitions/[id]/uploads/[uploadId]/review` shows validation results and lets the Super Admin approve or reject an upload.
+* `/admin/competitions/[id]/rules` configures tie-breaking criteria.
 
 ---
 
 ## Real-Time Sync Architecture
 
-Both the lab ingestion page and the public leaderboard use polling-based live sync:
+The lab console imports scores from HackerRank. The leaderboard and projector fetch new standings when a round is published or updated.
 
 | Surface | Interval | Trigger |
 | :--- | :--- | :--- |
 | **Lab auto-sync** (`/upload/[setId]`) | **30 seconds** | Active when `auto_sync_status = 'APPROVED'` |
-| **Leaderboard auto-refresh** (`/competitions/[slug]/leaderboard`) | Supabase Realtime | Active when "Auto Sync" toggle is ON |
+| **Published standings** (`/leaderboard` and `/leaderboard/projector`) | Supabase Realtime with periodic checks | A change notification triggers a refresh. Viewers can pause updates on the leaderboard. |
 
 The lab sync fetches live standings from the HackerRank REST API, deduplicates within-round entries (keeping the entry with the lower penalty), writes results to Supabase, and triggers an immediate leaderboard cache invalidation.
 
@@ -100,10 +102,10 @@ flowchart TD
     end
 
     subgraph Dissemination["Distribution Channels"]
-        PUB_VIEW["Public / Contestants (/leaderboard)"]
-        EXP["CSV Exports"]
-        HOD_DASH["HOD Monitoring Dashboard"]
-        PRIN_DASH["Principal Monitoring Dashboard"]
+        PUB_VIEW["Published standings (/leaderboard)"]
+        VIEWERS["Contestants, public viewers, HOD and Principal"]
+        EXP["CSV, PDF and print"]
+        PROJECTOR["Hall display (/leaderboard/projector)"]
     end
 
     S1 & S2 & S3 & S4 --> MAP
@@ -114,8 +116,8 @@ flowchart TD
     APP_GATE -->|Approved All Sets| NORM
     NORM --> RANK_ENG
     RANK_ENG --> SNAP
-    SNAP --> PUB_VIEW & EXP
-    SNAP -.->|Read-Only Inspection| HOD_DASH & PRIN_DASH
+    SNAP -->|Published round| PUB_VIEW & PROJECTOR
+    PUB_VIEW --> VIEWERS & EXP
     VAL & APP_GATE & RANK_ENG -.-> AUDIT
 ```
 

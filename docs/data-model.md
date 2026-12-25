@@ -31,7 +31,7 @@ erDiagram
 ## Detailed Table Schemas
 
 ### 1. `users`
-Stores all administrative and institutional monitoring accounts with role-based segregation.
+Stores administrator, HOD, and Principal accounts and their assigned roles.
 
 | Column | Type | Constraints | Description |
 | :--- | :--- | :--- | :--- |

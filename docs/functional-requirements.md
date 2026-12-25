@@ -1,6 +1,6 @@
 # Functional Requirements
 
-The system requirements are organized into ten functional modules, an updated role permission matrix, a finite state lifecycle model, security constraints, and edge-case handling rules.
+This document covers the core modules, role permissions, competition lifecycle, security requirements, and edge cases.
 
 ---
 
@@ -12,10 +12,9 @@ The system requirements are organized into ten functional modules, an updated ro
 * **Role Hierarchy:**
   * `SUPER_ADMIN` (or `COMPETITION_ADMIN`): Full authority over competitions, contest sets, user accounts, upload approvals, tie-breaker configurations, and final publication.
   * `MASTER_LAB_ADMIN`: Operational manager who ingests results via live HackerRank API auto-sync (every **30 seconds**) or spreadsheet upload, inspects validation reports, manages re-uploads, proposes tie-breakers, and triggers consolidation.
-  * `HOD` (Head of Department): Institutional observer with dedicated read-only dashboard to monitor uploads, inspect set-wise rankings, unified standings, Top-K rosters, and audit publication status.
-  * `PRINCIPAL`: Institutional executive observer with dedicated read-only dashboard to monitor campus-wide participation metrics, set-wise and unified standings, and ranking methodology.
+  * `HOD` (Head of Department) and `PRINCIPAL` accounts sign in at `/login` and go to `/leaderboard` to review published results by round.
 * **Account Provisioning:** Accounts for Master Lab Admin, HOD, and Principal are created and assigned directly by the Super Admin. Unrestricted public self-registration is disabled.
-* **Server-Side Authorization:** All read-only constraints on HOD and Principal dashboards are enforced by Supabase Row-Level Security policies and Next.js Server Actions. Frontend UI concealment alone is strictly insufficient.
+* The server must enforce read-only access for HOD and Principal accounts. These roles cannot change contest data, approve uploads, or publish results.
 
 ---
 
@@ -135,34 +134,10 @@ Once all required contest sets for a round are approved, consolidation merges al
 
 ### Module 9: Leaderboard Publication & Version Management
 * **Publication Gate:** Consolidated standings remain in `Ready for Review` (draft) status until the Super Admin explicitly clicks **Publish**.
-* **Public / Projector Display (`/leaderboard` and `/competitions/[slug]/leaderboard`):**
-  * Clean, responsive, high-contrast interface designed for auditoriums, lab screens, and contestant devices.
-  * **Round tabs**: completed rounds display as greyed-out tabs; the active round shows a green pulse indicator.
-  * **Live updates** when "Auto Sync" is enabled. Supabase Realtime signals newly published snapshots.
-  * Real-time search, contest-set filtering, and Top-K filter toggles.
-  * One-click export to CSV and print-friendly view.
+* On `/leaderboard`, viewers can select a published round, search by name or handle, and filter by qualification status. The podium continues to show the leaders for the entire round.
+* CSV, PDF, and print use the filtered standings. Clearing the search and selecting **All** restores the full round.
+* The leaderboard and hall display (`/leaderboard/projector`) receive updates when standings change.
 * **Immutable Snapshot Versioning:** Publication saves an immutable snapshot (`v1.0` for Round N). Post-publication corrections generate a draft `v2.0` snapshot requiring re-validation, re-approval, and formal republishing.
-
----
-
-### Module 10: Principal & HOD Monitoring Module
-Dedicated institutional monitoring module:
-* **Dashboard Overview:** Displays live institutional metrics:
-  * Total participants ingested per round.
-  * Total contest sets and round breakdown.
-  * Upload completion status ($N/N$ sets uploaded for the current round).
-  * Approval completion status ($N/N$ sets approved).
-  * Top-K qualification threshold.
-  * Leaderboard generation and publication status.
-* **Set-Wise & Round Leaderboard Switcher:** Tabs allow the Principal and HOD to switch between rounds and between Set A, Set B, Set C, Set D.
-* **Unified Leaderboard View:** Real-time inspection of the overall consolidated leaderboard and Top-K roster.
-* **Ranking Transparency:** Explicitly displays the configured ranking and tie-breaking criteria in priority order.
-* **Strict Read-Only Restrictions:**
-  * Cannot upload or delete files.
-  * Cannot edit participant records or score values.
-  * Cannot modify ranking rules or tie-breakers.
-  * Cannot approve, reject, or publish results.
-  * Read-only permissions enforced by Supabase RLS on the backend API.
 
 ---
 
@@ -175,17 +150,17 @@ Dedicated institutional monitoring module:
 | **Manage Users & Roles** | Yes | No | No | No |
 | **Enable / Configure Auto-Sync** | Approve | Request | No | No |
 | **Upload Leaderboard Files** | Yes | Yes | No | No |
-| **View Uploaded Files** | Yes | Yes | View Only | View Only |
-| **Validate Uploaded Files** | Yes | Yes | View Status | View Status |
+| **View Uploaded Files** | Yes | Yes | No | No |
+| **Validate Uploaded Files** | Yes | Yes | No | No |
 | **Approve / Reject Uploads** | Yes | No | No | No |
-| **Configure Tie-Breakers** | Approve / Modify | Propose / Configure | View Only | View Only |
+| **Configure Tie-Breakers** | Approve / Modify | Propose / Configure | No | No |
 | **Generate Unified Leaderboard**| Yes | Yes | No | No |
 | **Approve Final Leaderboard** | Yes | No | No | No |
 | **Publish Leaderboard** | Yes | No | No | No |
-| **View Set-Wise & Round Rankings** | Yes | Yes | Yes | Yes |
-| **View Unified Leaderboard** | Yes | Yes | Yes | Yes |
+| **View Individual Set Results** | Yes | Yes | No | No |
+| **View Published Standings by Round** | Yes | Yes | Yes | Yes |
 | **View Top-K Qualified** | Yes | Yes | Yes | Yes |
-| **Export Reports** | Yes | Yes | Optional / View | Optional / View |
+| **Export Published Standings** | Yes | Yes | Yes | Yes |
 | **View Audit Logs** | Yes | Yes | No | No |
 
 ---

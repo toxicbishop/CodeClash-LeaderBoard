@@ -8,7 +8,7 @@ Reviewed and updated in November 2026 to align with the revised specification: `
 
 * **Authoritative Specification:** `Revised_LeaderBoardManagement(CodeClash).docx` (Version 2.0, November 2026).
 * **Superseded Document:** `Leaderboard_Developer_Doc.docx` (Version 1.0, deprecated).
-* **Primary Architectural Shift:** Replacement of the distributed multi-lab administrative model with a **centralized contest-set model** (Master Lab Admin, independent contest sets, unified lexicographical ranking, and institutional read-only monitoring for Principal and HOD).
+* **Primary Architectural Shift:** A Master Lab Admin collects results from independent contest sets. The system ranks participants across all sets in each round and publishes one leaderboard.
 
 ---
 
@@ -33,7 +33,7 @@ These conclusions incorporate lessons learned from reference projects and the re
 3. **Cross-Set Duplicate Participant Detection:** Identifying participant IDs that appear across multiple contest sets is essential to prevent score inflation and contest rule violations.
 4. **Lexicographical Tie-Breaking:** Application ranking must follow configured institutional criteria (Total Score &rarr; Problems Solved &rarr; Total Penalty &rarr; Accepted Time) rather than default platform tie-breakers or arbitrary alphabetical ordering.
 5. **Shared Rankings:** Contestants tied across all enabled criteria receive identical ranks (e.g., 1, 1, 3) to ensure fairness.
-6. **Institutional Monitoring Separation:** Principal and HOD require dedicated read-only dashboards with full competition visibility but zero data-modification permissions, enforced at the API layer.
+6. **Read-only access.** HOD and Principal accounts use the published leaderboard to review results. These roles cannot modify scores or publish standings.
 7. **Immutable Snapshot Publication:** Leaderboard releases must be versioned (`v1.0`, `v2.0`) and immutable, providing complete auditability for institutional transparency.
 
 ---

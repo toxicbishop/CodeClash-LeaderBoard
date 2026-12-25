@@ -28,7 +28,7 @@ The CodeClash Index design uses warm paper tones, bold typography, and orange ac
 | --- | --- | --- |
 | **Super Admin** | `/admin` | Provision competitions, create multi-round contest sets, import participant rosters, review submissions, approve/reject uploads, configure tie-breaking rules, trigger unified rankings, and publish leaderboards. |
 | **Master Lab Admin** | `/upload` | Access contest sets per round, ingest results via live HackerRank API auto-sync (30 s) or spreadsheet upload (CSV/Excel), validate participant entries, and submit for Super Admin approval. |
-| **HOD / Principal** | `/leaderboard` | Sign in via `/login` for institutional oversight of live published leaderboards, round snapshots, and qualification standings without editing permissions. |
+| **HOD / Principal** | `/login` → `/leaderboard` | Review published rounds, check qualification status, and export standings with read-only access. |
 | **Public / Participants** | `/`, `/leaderboard`, `/leaderboard/projector` | Explore the CodeClash landing page (`/`), search/filter live standings by qualification status (`?q=`, `?status=`), switch rounds, export CSV/PDF/Print (`/leaderboard`), and project dark-mode hall rankings with auto-pagination, waiting screen, and news ticker (`/leaderboard/projector`). |
 
 The centralized Version 2 architecture uses one **Master Lab Admin** to ingest independent contest-set results per round, while the **Super Admin** oversees approval, ranking configuration, and publication. Submissions are securely stored in Supabase with row-level security. Participant records are validated and scores are merged across sets and rounds into a unified leaderboard.
@@ -38,7 +38,7 @@ The centralized Version 2 architecture uses one **Master Lab Admin** to ingest i
 
 ## Architecture
 
-![System Architecture](docs/assets/System-Architecture.png)
+See the [architecture guide](docs/tech-stack.md) for application routes, live updates, and the flow of results from contest sets to the published leaderboard.
 
 The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Server Components and Server Actions, Supabase, and Tailwind CSS v4. The Index interface uses the local Archivo font, shared color tokens, and scoped CSS modules. Inter and JetBrains Mono remain available through `next/font/google`. Interactive standings use Framer Motion and Lucide icons. The request proxy lives in `src/proxy.ts`, and database migrations live in `supabase/migrations/`. Papa Parse handles CSV ingestion, `read-excel-file` processes Excel workbooks, and `pdfmake` generates downloadable PDF standings.
 

@@ -1,9 +1,9 @@
 # Operational Workflows
 
-This document specifies the end-to-end operational lifecycle of the Centralized Leaderboard Management System — from initial competition setup through contest-set ingestion, validation, consolidation, ranking, publication, and institutional monitoring.
+This guide covers competition setup, importing and validating contest results, ranking participants, publishing standings, and reviewing results by round.
 
 > [!NOTE]
-> Each competition consists of **independent rounds**. Scores are **not** cumulated across rounds. Each round produces its own leaderboard snapshot. The public leaderboard displays clickable round tabs; the active round shows a live pulse indicator.
+> Each competition consists of **independent rounds**. Scores do not carry over. Use the round selector to view a published snapshot.
 
 ---
 
@@ -16,8 +16,7 @@ sequenceDiagram
     actor MLA as Master Lab Admin
     participant APP as System Ingestion Engine
     participant DB as Supabase (PostgreSQL + RLS)
-    actor MON as Principal / HOD (Monitoring)
-    actor PUB as Public / Contestants
+    actor VIEWERS as Leaderboard viewers
 
     SA->>APP: Create Competition & Configure Contest Sets with Rounds
     SA->>APP: Define Top-K Limit, Deadline, & Scoring/Tie-Breaking Rules
@@ -44,7 +43,7 @@ sequenceDiagram
     end
 
     rect rgb(240, 255, 240)
-        Note over MLA,SA,APP: Consolidation & Lexicographical Ranking
+        Note over SA,APP: Consolidation & Lexicographical Ranking
         APP->>APP: Verify All Sets Approved for Target Round (Completion Check)
         MLA->>APP: Trigger Consolidation & Ranking Calculation
         APP->>APP: Merge Set Records, Apply Lexicographical Tie-Breakers, Assign Shared Ranks
@@ -53,11 +52,7 @@ sequenceDiagram
         APP->>DB: Store Immutable Snapshot (v1.0, Round N)
     end
 
-    par Real-Time Dissemination
-        APP->>PUB: Expose Official Leaderboard on `/leaderboard` & Projectors (event-driven updates)
-    and Institutional Monitoring
-        APP->>MON: Display Read-Only Monitoring Dashboard (Progress, Set-Wise & Unified Standings)
-    end
+    APP->>VIEWERS: Show published standings on /leaderboard and /leaderboard/projector
 ```
 
 ---
@@ -76,10 +71,8 @@ sequenceDiagram
 * The application instantiates independent upload slots for each `(set, round)` combination.
 
 ### 2. User Account Provisioning & Role Assignment
-* The Super Admin creates credentials for:
-  * **Master Lab Admin:** Assigned to handle centralized file uploads and consolidation.
-  * **HOD:** Assigned read-only monitoring dashboard access.
-  * **Principal:** Assigned read-only monitoring dashboard access.
+* The Super Admin creates staff accounts at `/admin/users/new`.
+* The Master Lab Admin handles file uploads and consolidation. HOD and Principal accounts have read-only access to published results.
 * Public self-registration is disabled; credentials are distributed securely to designated authorities.
 
 ### 3. Live HackerRank Auto-Sync (Primary Ingestion Method)
@@ -113,7 +106,7 @@ sequenceDiagram
 * If blocking errors exist, the upload is flagged as `INVALID`, requiring correction and re-upload.
 
 ### 6. Super Admin Review & Approval Gate
-* The Super Admin monitors the competition upload matrix to track progress.
+* The Super Admin checks the competition upload matrix to track progress.
 * The system maintains three distinct statuses per contest set:
   1. `upload_status` (`PENDING` | `UPLOADED` | `FAILED`)
   2. `validation_status` (`PENDING` | `VALID` | `INVALID`)
@@ -154,15 +147,10 @@ sequenceDiagram
   * Switches competition state to `Published`.
 * The live leaderboard becomes immediately accessible to contestants, spectators, and auditoriums via `/leaderboard` (or `/competitions/[slug]/leaderboard`). The page refreshes on publication.
 
-### 11. Real-Time Institutional Monitoring
-* The Principal and HOD log into their dedicated monitoring dashboards:
-  * View overall competition metrics (total participants, upload progress, approved sets per round).
-  * Switch between sets and rounds to inspect set-wise leaderboards.
-  * Inspect the unified leaderboard and Top-K roster.
-  * Inspect the active tie-breaking criteria in priority order.
-  * Verify publication status.
-  * Optionally export leaderboard summaries.
-* Monitoring access is strictly read-only; attempts to modify data are blocked at the backend API layer.
+### 11. Review published results
+1. HOD and Principal accounts go to `/leaderboard` after sign-in at `/login`. Public viewers can open `/leaderboard` directly.
+2. Choose the round and check the qualifying spots. Select **Qualified** to see who advances or **Boundary review** to inspect a cutoff tie when one exists.
+3. Open **Export** and choose **Export CSV**, **Export PDF**, or **Print**. For the full round, clear the search and select **All** first.
 
 ### 12. Post-Publication Corrections & Versioning
 
