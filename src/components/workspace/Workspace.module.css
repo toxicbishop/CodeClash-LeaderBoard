@@ -1,0 +1,51 @@
+.workspace {
+  min-height: 100svh;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.container { width: var(--wrap); margin-inline: auto; }
+.content { width: var(--wrap); margin-inline: auto; padding-block: clamp(28px, 4vw, 56px) 64px; }
+.eyebrow { color: var(--main); font-size: 12px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+.title { color: var(--ink); font-size: clamp(32px, 4.2vw, 52px); font-weight: 850; letter-spacing: -.055em; line-height: 1.05; }
+.heading { color: var(--ink); font-size: 23px; font-weight: 760; letter-spacing: -.035em; line-height: 1.2; }
+.muted { color: var(--soft); font-size: 14px; line-height: 1.55; }
+.panel { border: 1px solid var(--rule); background: var(--paper); padding: clamp(18px, 2.3vw, 28px); }
+.panelTitle { color: var(--ink); font-size: 18px; font-weight: 750; letter-spacing: -.025em; }
+.rule { border-top: 1px solid var(--rule); }
+.button, .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 15px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.3;
+  text-decoration: none;
+  border-radius: 0;
+}
+.button:hover { border-color: var(--ink); background: var(--tint); }
+.primary { border-color: var(--main); background: var(--main); color: light-dark(#fff, #161715); }
+.primary:hover { filter: brightness(.92); }
+.button:disabled, .primary:disabled { opacity: .55; cursor: not-allowed; }
+.field {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 0;
+  padding: 9px 12px;
+  font: inherit;
+}
+.label { display: block; color: var(--ink); font-size: 14px; font-weight: 680; }
+.link { color: var(--main); font-weight: 680; text-underline-offset: 3px; }
+.table { width: 100%; border-collapse: collapse; text-align: left; }
+.table th { color: var(--soft); background: var(--tint); font-size: 12px; font-weight: 720; text-transform: uppercase; letter-spacing: .05em; }
+.table :is(th, td) { border-bottom: 1px solid var(--rule); padding: 12px 14px; }

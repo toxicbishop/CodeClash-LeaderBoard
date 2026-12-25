@@ -1,5 +1,8 @@
 'use client';
 
+import workspace from '@/components/workspace/Workspace.module.css';
+import styles from '../Lab.module.css';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -178,7 +181,7 @@ export default function SyncSetClient({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {autoSyncStatus === 'REJECTED' && rejectionReason && (
-        <div className="border-l-2 border-red-500 pl-3 py-1 text-xs text-red-600 dark:text-red-400">
+        <div className={styles.notice + " " + styles.bad}>
           <span className="font-bold">Cancelled / Rejected by Super Admin:</span> {rejectionReason}
           <span className="block mt-1 text-[11px] text-zinc-600 dark:text-zinc-300">
             Update your details below if needed and click Re-send Approval Request.
@@ -187,7 +190,7 @@ export default function SyncSetClient({
       )}
 
       {isWaitingApproval && autoSyncStatus === 'PENDING' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-amber-700 dark:text-amber-300">
+        <div className={styles.notice + " " + styles.pending}>
           <div className="flex items-center gap-2 font-semibold">
             <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
             <span>Waiting for one-time Super Admin approval — Auto-Sync starts automatically once approved.</span>
@@ -203,7 +206,7 @@ export default function SyncSetClient({
       )}
 
       {isAutoSyncing && (
-        <div className="flex flex-wrap items-center justify-between gap-2 py-1 text-xs text-emerald-700 dark:text-emerald-300">
+        <div className={styles.notice + " " + styles.good}>
           <div className="flex items-center gap-2 font-semibold">
             <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>
@@ -218,23 +221,17 @@ export default function SyncSetClient({
 
       {message && (
         <div
-          className={`py-1 text-xs font-medium ${
-            message.type === 'success'
-              ? 'text-emerald-600 dark:text-emerald-400'
-              : message.type === 'info'
-              ? 'text-indigo-600 dark:text-indigo-400'
-              : 'text-red-600 dark:text-red-400'
-          }`}
+          className={styles.notice + " " + (message.type === "success" ? styles.good : message.type === "info" ? styles.neutral : styles.bad)}
         >
           {message.text}
         </div>
       )}
 
       <div>
-        <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+        <label className={workspace.label}>
           Lab In-Charge Name
         </label>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className={workspace.muted}>
           Shown to the Super Admin on the one-time approval request so they know who is syncing this lab.
         </p>
         <input
@@ -244,16 +241,16 @@ export default function SyncSetClient({
           disabled={inputsLocked}
           required
           maxLength={100}
-          className="mt-1.5 block w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={workspace.field + " mt-1 font-mono"}
           placeholder="e.g. Prof. Rajesh Kumar"
         />
       </div>
 
       <div>
-        <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+        <label className={workspace.label}>
           HackerRank Contest Slug or URL
         </label>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className={workspace.muted}>
           Enter the contest slug or paste the HackerRank contest URL
         </p>
         <input
@@ -262,14 +259,14 @@ export default function SyncSetClient({
           onChange={(e) => setSlug(e.target.value)}
           disabled={inputsLocked}
           required
-          className="mt-1.5 block w-full px-3 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={workspace.field + " mt-1 font-mono"}
           placeholder="Enter Slug or URL"
         />
       </div>
 
       <div>
         <div className="flex items-center justify-between gap-2">
-          <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+          <label className={workspace.label}>
             Private Contest Session Cookie (Optional)
           </label>
           {cookieSaved && (
@@ -278,7 +275,7 @@ export default function SyncSetClient({
             </span>
           )}
         </div>
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className={workspace.muted}>
           {cookieSaved
             ? 'A session cookie is already saved for this set. Leave blank to reuse it, or paste a new one to replace it.'
             : 'Encrypted and saved server-side after a successful sync so future syncs work without re-entering it.'}
@@ -288,7 +285,7 @@ export default function SyncSetClient({
           value={cookie}
           onChange={(e) => setCookie(e.target.value)}
           disabled={inputsLocked}
-          className="mt-1.5 block w-full px-3 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className={workspace.field + " mt-1 font-mono"}
           placeholder={
             cookieSaved
               ? 'Leave blank to use saved cookie (or paste new value)'
@@ -300,11 +297,7 @@ export default function SyncSetClient({
       <button
         type="submit"
         disabled={isWaitingApproval || (isSyncingNow && !isAutoSyncing)}
-        className={`w-full sm:w-auto px-5 py-2.5 rounded-lg text-xs font-bold text-white transition-colors shadow-sm cursor-pointer disabled:opacity-50 ${
-          isAutoSyncing
-            ? 'bg-rose-600 hover:bg-rose-500'
-            : 'bg-indigo-600 hover:bg-indigo-500'
-        }`}
+        className={isAutoSyncing ? workspace.button + " " + styles.bad : workspace.primary}
       >
         {isAutoSyncing
           ? 'Stop Auto-Sync'

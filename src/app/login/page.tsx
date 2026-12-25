@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { cookies } from 'next/headers';
@@ -7,6 +6,10 @@ import { createClient } from '@/lib/supabase/server';
 import { LoginForm } from './LoginForm';
 import { FatFooter } from '@/components/FatFooter';
 import { ThemeSelect } from '@/components/ThemeSelect';
+import { Brand } from '@/components/competition/PublicView';
+import { WorkspaceView } from '@/components/workspace/WorkspaceView';
+import workspace from '@/components/workspace/Workspace.module.css';
+import styles from './Entry.module.css';
 
 export const metadata = {
   title: 'Sign In | Code Clash Leaderboard',
@@ -45,48 +48,39 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <main className="atlas-login-layout">
-        <section className="atlas-login-story" aria-labelledby="login-story-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link href="/" className="flex w-fit items-center gap-3 text-foreground">
-              <Image src="/logo.png" alt="" width={1536} height={550} sizes="134px" preload className="h-12 w-[134px] object-contain object-left" />
-              <span className="text-sm font-bold tracking-tight">Code Clash</span>
-            </Link>
-            <ThemeSelect />
+    <WorkspaceView>
+      <header className={styles.header}>
+        <nav className={styles.nav} aria-label="Sign-in navigation">
+          <Link href="/" aria-label="CodeClash home"><Brand /></Link>
+          <div className={styles.navActions}>
+            <Link href="/" className={styles.homeLink}>Back to home</Link>
+            <ThemeSelect compact />
           </div>
-
-          <div className="max-w-2xl py-12 sm:py-16">
-            <h1 id="login-story-title" className="font-bold">One contest.<br />Every lab.<br /><span className="text-primary">One clear ranking.</span></h1>
-            <p className="mt-6 max-w-lg text-sm leading-7 text-muted-foreground sm:text-base">
-              A shared workspace for competition administrators and lab teams to prepare, verify, and publish Code Clash results.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border pt-5 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-2"><svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 3h14v14H3zM7 7h6M7 10h6M7 13h3" /></svg>Competition setup</span>
-            <span className="inline-flex items-center gap-2"><svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M10 2 3 5v4c0 4.4 2.9 7.5 7 9 4.1-1.5 7-4.6 7-9V5l-7-3Z" /><path d="m7 10 2 2 4-4" /></svg>Result review</span>
+        </nav>
+      </header>
+      <main className={styles.layout}>
+        <section aria-labelledby="login-story-title">
+          <p className={workspace.eyebrow}>Competition workspace</p>
+          <h1 id="login-story-title" className={styles.storyTitle}>One contest.<br />Every lab.<br /><span className={styles.accent}>One clear ranking.</span></h1>
+          <p className={styles.storyText}>
+            A shared workspace for competition administrators and lab teams to prepare, verify, and publish Code Clash results.
+          </p>
+          <div className={styles.features}>
+            <span><svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 3h14v14H3zM7 7h6M7 10h6M7 13h3" /></svg>Competition setup</span>
+            <span><svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M10 2 3 5v4c0 4.4 2.9 7.5 7 9 4.1-1.5 7-4.6 7-9V5l-7-3Z" /><path d="m7 10 2 2 4-4" /></svg>Result review</span>
           </div>
         </section>
-
-        <section className="atlas-login-panel" aria-labelledby="login-title">
-          <div className="w-full max-w-md">
-            <p className="text-xs font-semibold uppercase tracking-wide text-primary">Administrator access</p>
-            <h2 id="login-title" className="mt-2 text-3xl font-bold tracking-tight text-foreground">Sign in</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Use your competition or lab administrator account.
-            </p>
-            <div className="mt-8 rounded-xl border border-border bg-card p-6 sm:p-8">
-              <LoginForm />
-            </div>
-            <p className="mt-5 text-center text-xs text-muted-foreground">
-              Need the public results? <Link href="/leaderboard" className="font-semibold text-primary hover:underline">Open the leaderboard</Link>
-            </p>
-          </div>
+        <section className={`${workspace.panel} ${styles.card}`} aria-labelledby="login-title">
+          <p className={workspace.eyebrow}>Administrator access</p>
+          <h2 id="login-title" className={styles.cardTitle}>Sign in</h2>
+          <p className={styles.cardText}>Use your competition or lab administrator account.</p>
+          <LoginForm />
+          <p className={styles.cardFoot}>
+            Need the public results? <Link href="/leaderboard" className={workspace.link}>Open the leaderboard</Link>
+          </p>
         </section>
       </main>
-
-      <FatFooter className="mt-0" />
-    </div>
+      <div className={styles.footer}><FatFooter className="mt-0" /></div>
+    </WorkspaceView>
   );
 }

@@ -1,0 +1,108 @@
+.admin {
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper);
+  --popover-foreground: var(--ink);
+  --primary: var(--main);
+  --primary-foreground: light-dark(#fff, #161715);
+  --brand: var(--main);
+  --brand-foreground: var(--primary-foreground);
+  --secondary: var(--tint);
+  --secondary-foreground: var(--ink);
+  --muted: var(--tint);
+  --muted-foreground: var(--soft);
+  --accent: var(--tint);
+  --accent-foreground: var(--ink);
+  --border: var(--rule);
+  --input: var(--rule);
+  --ring: var(--main);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.admin :global(main) {
+  width: var(--wrap);
+  max-width: none;
+  margin-inline: auto;
+  padding: clamp(28px, 4vw, 56px) 0 64px;
+}
+.admin :global(main:is([class~="max-w-xl"], [class~="max-w-2xl"])) { max-width: 760px; }
+.admin :global(main h1) {
+  color: var(--ink);
+  font-size: clamp(32px, 4.2vw, 52px);
+  font-weight: 850;
+  letter-spacing: -.055em;
+  line-height: 1.08;
+}
+.admin :global(main h2) { font-weight: 760; letter-spacing: -.025em; }
+.admin :global(main h3) { font-weight: 700; letter-spacing: -.015em; }
+
+/* The older workspace screens use zinc utilities for neutral surfaces. */
+.admin :global(main [class*="bg-zinc-"]:not([class*="text-white"])),
+.admin :global(main [class~="bg-white"]) { background-color: var(--paper); }
+.admin :global(main :is(thead, th)),
+.admin :global(main [class~="atlas-table-heading"]) { background-color: var(--tint); color: var(--soft); }
+.admin :global(main [class*="text-zinc-"]) { color: var(--ink); }
+.admin :global(main :is([class~="text-zinc-400"], [class~="text-zinc-500"], [class~="text-zinc-600"], [class~="dark:text-zinc-400"])) { color: var(--soft); }
+.admin :global(main :is([class*="border-zinc-"], [class*="border-input"], [class*="border-border"])) { border-color: var(--rule); }
+.admin :global(main :is([class*="text-indigo-"], [class*="text-blue-"])) { color: var(--main); }
+.admin :global(main :is([class*="bg-indigo-100"], [class*="bg-indigo-500/10"])) { background-color: var(--tint); }
+.admin :global(main [class*="rounded-"]),
+.admin :global(main [class~="rounded"]) { border-radius: 0; }
+.admin :global(main [class*="shadow-"]) { box-shadow: none; }
+.admin :global(main [class~="bg-indigo-600"]),
+.admin :global(main [class~="bg-primary"]),
+.admin :global(main [class~="atlas-primary"]:not([class*="bg-emerald-"]):not([class*="bg-zinc-"])) {
+  background-color: var(--main);
+  color: var(--primary-foreground);
+}
+.admin :global(main [class~="bg-indigo-600"]:hover),
+.admin :global(main [class~="bg-primary"]:hover) { background-color: color-mix(in srgb, var(--main) 88%, var(--ink)); }
+.admin :global(main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea)) {
+  border-radius: 0;
+  border-color: var(--rule);
+  background-color: var(--paper);
+  color: var(--ink);
+}
+.admin :global(main :is(input, select, textarea):focus-visible),
+.admin :global(main :is(button, a):focus-visible) { outline: 2px solid var(--main); outline-offset: 3px; }
+.admin :global(main table) { border-collapse: collapse; }
+.admin :global(main table th) { font-size: 12px; letter-spacing: .045em; white-space: nowrap; }
+.admin :global(main table tbody tr) { border-bottom: 1px solid var(--rule); }
+.admin :global(main table tbody tr:hover > td) { background: var(--tint); }
+.admin :global(main button:not([aria-label])) { min-height: 36px; }
+.admin :global(main :is(a, button)[class~="atlas-danger-outline"]),
+.admin :global(main :is(a, button)[class~="atlas-danger-confirm"]) { border-radius: 0; }
+.admin :global(footer) { margin-top: 0; background: var(--paper); border-color: var(--rule); }
+.admin :global(footer a) { border-radius: 0; }
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-content: start;
+  gap: 28px 24px;
+}
+.dashboard > :global(.atlas-page-head), .dashboard > :global(.atlas-metrics) { grid-column: 1 / -1; }
+.dashboard > :global(.atlas-page-head) { padding-bottom: 22px; border-bottom: 1.5px solid var(--ink); }
+.dashboard > :global(.atlas-metrics) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; border-block: 1px solid var(--rule); }
+.dashboard > :global(.atlas-metrics) > div { padding: 18px 20px; border: 0; }
+.dashboard > :global(.atlas-metrics) > div + div { border-left: 1px solid var(--rule); }
+.dashboard > :global(.atlas-metrics) > div > p { font-size: 34px; font-weight: 820; letter-spacing: -.055em; line-height: 1.1; }
+.dashboard > :global(.atlas-approvals), .dashboard > :global(.atlas-public-index) { grid-column: 9 / -1; grid-row: 3; margin: 0; align-self: start; }
+.dashboard > :global(.atlas-competitions-index) { grid-column: 1 / 9; grid-row: 3 / span 2; min-width: 0; margin: 0; }
+.dashboard > :global(.atlas-lab-assignment) { grid-column: 1 / -1; grid-row: 5; min-width: 0; }
+.dashboard :global(.atlas-competitions-index > div:first-child) { border-bottom: 1.5px solid var(--ink); }
+
+@media (max-width: 950px) {
+  .dashboard { display: flex; flex-direction: column; }
+  .dashboard > :global(.atlas-metrics) { display: grid; }
+}
+@media (max-width: 540px) {
+  .dashboard { gap: 22px; }
+  .dashboard > :global(.atlas-metrics) { grid-template-columns: 1fr; }
+  .dashboard > :global(.atlas-metrics) > div { padding: 12px 0; }
+  .dashboard > :global(.atlas-metrics) > div + div { border-left: 0; border-top: 1px solid var(--rule); }
+  .admin :global(main :is(a, button)) { overflow-wrap: anywhere; }
+}

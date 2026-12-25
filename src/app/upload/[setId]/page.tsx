@@ -6,6 +6,10 @@ import type { AutoSyncStatus } from '@/types/database';
 import { BackgroundSyncStatus } from '../BackgroundSyncStatus';
 import SyncSetClient from './SyncSetClient';
 import { FatFooter } from '@/components/FatFooter';
+import { WorkspaceView } from '@/components/workspace/WorkspaceView';
+import workspace from '@/components/workspace/Workspace.module.css';
+import { LabHeader } from '../LabHeader';
+import styles from '../Lab.module.css';
 
 export const instant = false;
 
@@ -41,45 +45,34 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
   const latest = uploads?.[0];
 
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950">
-      <header className="border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between h-16 items-center">
-          <Link
-            href="/upload"
-            className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 flex items-center space-x-1"
-          >
-            <span>← Back to Upload Portal</span>
-          </Link>
-          <span className="text-xs font-mono text-zinc-400">
-            {(Array.isArray(set.competitions) ? set.competitions[0] : set.competitions)?.competition_name} / {set.set_name}
-          </span>
-        </div>
-      </header>
+    <WorkspaceView>
+      <LabHeader name={profile.name} role={profile.role} context={set.set_name} />
 
-      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
-          <div className="flex justify-between items-start">
+      <main className={`${workspace.content} ${styles.stack}`}>
+        <Link href="/upload" className={workspace.link}>← Back to Upload Portal</Link>
+        <div className={styles.intro}>
+          <div className={styles.cardHeader}>
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              <span className={workspace.eyebrow}>
                 Contest Set Ingestion · Round {(set as { round_number?: number }).round_number ?? 1}
               </span>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 mt-1">
+              <h1 className={workspace.title}>
                 {set.set_name} ({set.set_code})
               </h1>
-              <p className="text-xs text-zinc-500 mt-1">
-                Target HackerRank Contest Slug: <span className="font-mono text-zinc-700 dark:text-zinc-300">{set.hackerrank_slug}</span>
+              <p className={workspace.muted}>
+                Target HackerRank Contest Slug: <strong className="font-mono">{set.hackerrank_slug}</strong>
               </p>
             </div>
             {latest && (
               <span
-                className={`inline-flex items-center text-xs font-semibold ${
+                className={`${styles.status} ${
                   latest.status === 'APPROVED'
-                    ? 'text-emerald-600 dark:text-emerald-400'
+                    ? styles.good
                     : latest.status === 'PENDING_APPROVAL'
-                    ? 'text-amber-600 dark:text-amber-400'
+                    ? styles.pending
                     : latest.status === 'REJECTED'
-                    ? 'text-red-600 dark:text-red-400'
-                    : 'text-zinc-600 dark:text-zinc-400'
+                    ? styles.bad
+                    : styles.neutral
                 }`}
               >
                 {latest.status.replace(/_/g, ' ')}
@@ -87,12 +80,12 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
             )}
           </div>
 
-          <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800">
-            <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-50 mb-4">
+          <div className={`${workspace.rule} mt-6 pt-5`}>
+            <h2 className={`${workspace.heading} mb-4`}>
               Lab Credentials &amp; Auto-Sync
             </h2>
             {backgroundSync && (
-              <div className="mb-4 space-y-2 text-xs text-muted-foreground">
+              <div className={`${workspace.muted} mb-4 space-y-2`}>
                 {syncOpen && <BackgroundSyncStatus />}
                 <p>Last successful sync: {set.sync_succeeded_at ? new Date(set.sync_succeeded_at).toLocaleString() : 'Awaiting first successful sync'}</p>
                 {set.sync_error && <p className="text-destructive">{set.sync_error}</p>}
@@ -108,39 +101,39 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
               initialAutoSyncStatus={((set.auto_sync_status as AutoSyncStatus | undefined) ?? 'PENDING')}
               initialRejectionReason={set.auto_sync_rejection_reason ?? null}
               hasSavedCookie={hasSavedCookie}
-            /> : <p className="text-sm text-muted-foreground">HackerRank sync has ended for this competition.</p>}
+            /> : <p className={workspace.muted}>HackerRank sync has ended for this competition.</p>}
           </div>
         </div>
 
         {/* Sync History & Validation Report */}
         {latest && (
-          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+          <div className={`${workspace.panel} space-y-4`}>
+            <h2 className={workspace.heading}>
               Latest Sync Report (v{latest.upload_version})
             </h2>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            <div className={styles.summary}>
               <div>
-                <span className="text-zinc-500">Participants Staged:</span>
-                <p className="text-base font-bold text-zinc-900 dark:text-zinc-100 mt-0.5">
+                <span className={workspace.muted}>Participants Staged:</span>
+                <p className={workspace.panelTitle}>
                   {latest.record_count ?? 0}
                 </p>
               </div>
               <div>
-                <span className="text-zinc-500">Synced At:</span>
-                <p className="font-medium text-zinc-900 dark:text-zinc-200 mt-0.5">
+                <span className={workspace.muted}>Synced At:</span>
+                <p className={workspace.panelTitle}>
                   {new Date(latest.uploaded_at).toLocaleString()}
                 </p>
               </div>
               <div>
-                <span className="text-zinc-500">Validation:</span>
-                <p className="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <span className={workspace.muted}>Validation:</span>
+                <p className={latest.validation_errors?.length ? styles.bad : styles.good}>
                   {latest.validation_errors?.length ? `${latest.validation_errors.length} Issues` : 'Passed Clean'}
                 </p>
               </div>
               <div>
-                <span className="text-zinc-500">Cross-Set Collisions:</span>
-                <p className={`font-semibold mt-0.5 ${latest.collision_flags?.length ? 'text-amber-600' : 'text-zinc-400'}`}>
+                <span className={workspace.muted}>Cross-Set Collisions:</span>
+                <p className={latest.collision_flags?.length ? styles.pending : styles.neutral}>
                   {latest.collision_flags?.length ? `${latest.collision_flags.length} Flagged` : 'None'}
                 </p>
               </div>
@@ -148,7 +141,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
 
             {/* Rejection Alert if rejected */}
             {latest.status === 'REJECTED' && latest.rejection_reason && (
-              <div className="p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-600 dark:text-red-400">
+              <div className={`${styles.notice} ${styles.bad}`}>
                 <span className="font-bold">Rejection Feedback from Super Admin:</span>{' '}
                 {latest.rejection_reason}
               </div>
@@ -156,7 +149,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
 
             {/* Collision Flags Warning */}
             {latest.collision_flags && latest.collision_flags.length > 0 && (
-              <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 space-y-1">
+              <div className={`${styles.notice} ${styles.pending} space-y-1`}>
                 <span className="font-semibold">Notice: Cross-Set Participant Collisions Detected</span>
                 <ul className="list-disc pl-5 space-y-0.5 mt-1">
                   {latest.collision_flags.map((c: { external_id: string; conflicting_set_name: string }, i: number) => (
@@ -172,7 +165,7 @@ export default async function ContestSetSyncDetailPage({ params }: PageProps) {
         )}
       </main>
 
-      <FatFooter />
-    </div>
+      <FatFooter className={styles.footer} />
+    </WorkspaceView>
   );
 }

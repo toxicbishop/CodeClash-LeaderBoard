@@ -6,6 +6,7 @@ import { FatFooter } from '@/components/FatFooter';
 import { AssignLabAdminCard } from './AssignLabAdminCard';
 import { SetAutoSyncActions } from './competitions/[id]/SetAutoSyncActions';
 import type { AutoSyncStatus } from '@/types/database';
+import adminStyles from './AdminSurface.module.css';
 
 export const instant = false;
 
@@ -57,9 +58,10 @@ export default async function AdminDashboardPage() {
     <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950">
       <AdminNav currentPath="/admin" adminName={profile.name} />
 
-      <main className="atlas-dashboard flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className={adminStyles.dashboard}>
         <div className="atlas-page-head flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b border-zinc-200 dark:border-zinc-800 gap-4">
           <div>
+            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--main)' }}>Competition admin</p>
             <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Competition Overview</h1>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
               Configure events, review results, and publish official standings.

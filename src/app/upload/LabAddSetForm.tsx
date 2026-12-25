@@ -1,5 +1,8 @@
 'use client';
 
+import workspace from '@/components/workspace/Workspace.module.css';
+import styles from './Lab.module.css';
+
 import { useActionState, useState } from 'react';
 import { upsertLabContestSetAction, type LabSetFormState } from '@/app/upload/actions';
 
@@ -54,7 +57,7 @@ export function LabAddSetForm({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="px-3.5 py-2 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm cursor-pointer"
+          className={workspace.primary}
         >
           + Add Lab / Contest Set
         </button>
@@ -63,13 +66,13 @@ export function LabAddSetForm({
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
-      <div className="flex items-start justify-between gap-4 pb-4 border-b border-zinc-100 dark:border-zinc-800">
+    <div className={workspace.panel}>
+      <div className={styles.cardHeader + " " + workspace.rule + " mb-4 pb-4"}>
         <div>
-          <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+          <h2 className={workspace.heading}>
             Add Lab / Contest Set
           </h2>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className={workspace.muted + " mt-1"}>
             Enter your name, HackerRank contest slug, and session cookie to request one-time Super Admin approval.
           </p>
         </div>
@@ -77,7 +80,7 @@ export function LabAddSetForm({
           <button
             type="button"
             onClick={() => setIsOpen(false)}
-            className="text-xs text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+            className={workspace.muted + " mt-1"}
           >
             Close
           </button>
@@ -90,7 +93,7 @@ export function LabAddSetForm({
         {state?.error && (
           <div
             role="alert"
-            className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs font-medium text-red-600 dark:text-red-400"
+            className={styles.notice + " " + styles.bad}
           >
             {state.error}
           </div>
@@ -98,7 +101,7 @@ export function LabAddSetForm({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className={workspace.label}>
               Round
             </label>
             <input
@@ -109,12 +112,12 @@ export function LabAddSetForm({
               required
               value={roundNumber}
               onChange={(e) => setRoundNumber(Math.max(1, Math.min(10, Number.parseInt(e.target.value, 10) || 1)))}
-              className="mt-1 block w-full px-3 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={workspace.field + " mt-1"}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className={workspace.label}>
               Lab In-Charge Name
             </label>
             <input
@@ -125,12 +128,12 @@ export function LabAddSetForm({
               value={inchargeName}
               onChange={(e) => setInchargeName(e.target.value)}
               placeholder="Your full name"
-              className="mt-1 block w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={workspace.field + " mt-1"}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className={workspace.label}>
               Set / Lab Name
             </label>
             <input
@@ -140,12 +143,12 @@ export function LabAddSetForm({
               value={setName}
               onChange={(e) => setSetName(e.target.value)}
               placeholder="Set A"
-              className="mt-1 block w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={workspace.field + " mt-1"}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className={workspace.label}>
               Set Code
             </label>
             <input
@@ -156,14 +159,14 @@ export function LabAddSetForm({
               value={setCode}
               onChange={(e) => setSetCode(e.target.value)}
               placeholder="setA"
-              className="mt-1 block w-full px-3 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={workspace.field + " mt-1"}
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className={workspace.label}>
               HackerRank Contest Slug or URL
             </label>
             <input
@@ -173,12 +176,12 @@ export function LabAddSetForm({
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
               placeholder="Enter Slug or URL"
-              className="mt-1 block w-full px-3 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={workspace.field + " mt-1"}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+            <label className={workspace.label}>
               HackerRank Session Cookie (Optional)
             </label>
             <input
@@ -187,7 +190,7 @@ export function LabAddSetForm({
               value={cookie}
               onChange={(e) => setCookie(e.target.value)}
               placeholder="Paste _hrank_session value for private contests"
-              className="mt-1 block w-full px-3 py-2 text-sm font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className={workspace.field + " mt-1"}
             />
           </div>
         </div>
@@ -196,7 +199,7 @@ export function LabAddSetForm({
           <button
             type="submit"
             disabled={isPending}
-            className="px-4 py-2 text-xs font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+            className={workspace.primary}
           >
             {isPending ? 'Saving...' : 'Continue to Sync →'}
           </button>
