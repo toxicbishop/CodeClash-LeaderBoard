@@ -31,12 +31,12 @@ export default function MonitorLoginPage() {
             <div className={styles.formFields}>
               <div className={styles.formField}>
                 <label htmlFor="monitor-email" className={workspace.label}>Institutional email</label>
-                <input id="monitor-email" name="email" type="email" required
+                <input id="monitor-email" name="email" type="email" autoComplete="username" required
                   placeholder="principal@institution.edu" className={workspace.field} />
               </div>
               <div className={styles.formField}>
                 <label htmlFor="monitor-password" className={workspace.label}>Password</label>
-                <input id="monitor-password" name="password" type="password" required className={workspace.field} />
+                <input id="monitor-password" name="password" type="password" autoComplete="current-password" required className={workspace.field} />
               </div>
             </div>
             <button type="submit" disabled={isPending} className={`${workspace.primary} ${styles.submit}`}>

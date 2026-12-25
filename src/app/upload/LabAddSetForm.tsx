@@ -101,10 +101,11 @@ export function LabAddSetForm({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
-            <label className={workspace.label}>
+            <label htmlFor="lab-round" className={workspace.label}>
               Round
             </label>
             <input
+              id="lab-round"
               name="round_number"
               type="number"
               min={1}
@@ -117,10 +118,11 @@ export function LabAddSetForm({
           </div>
 
           <div>
-            <label className={workspace.label}>
+            <label htmlFor="lab-incharge" className={workspace.label}>
               Lab In-Charge Name
             </label>
             <input
+              id="lab-incharge"
               name="lab_incharge_name"
               type="text"
               required
@@ -133,10 +135,11 @@ export function LabAddSetForm({
           </div>
 
           <div>
-            <label className={workspace.label}>
+            <label htmlFor="lab-set-name" className={workspace.label}>
               Set / Lab Name
             </label>
             <input
+              id="lab-set-name"
               name="set_name"
               type="text"
               required
@@ -148,10 +151,11 @@ export function LabAddSetForm({
           </div>
 
           <div>
-            <label className={workspace.label}>
+            <label htmlFor="lab-set-code" className={workspace.label}>
               Set Code
             </label>
             <input
+              id="lab-set-code"
               name="set_code"
               type="text"
               required
@@ -166,10 +170,11 @@ export function LabAddSetForm({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className={workspace.label}>
+            <label htmlFor="lab-contest-slug" className={workspace.label}>
               HackerRank Contest Slug or URL
             </label>
             <input
+              id="lab-contest-slug"
               name="hackerrank_slug"
               type="text"
               required
@@ -181,10 +186,11 @@ export function LabAddSetForm({
           </div>
 
           <div>
-            <label className={workspace.label}>
+            <label htmlFor="lab-session" className={workspace.label}>
               HackerRank Session Cookie (Optional)
             </label>
             <input
+              id="lab-session"
               name="hr_session_cookie"
               type="password"
               value={cookie}

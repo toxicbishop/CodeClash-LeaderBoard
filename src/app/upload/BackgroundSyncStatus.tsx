@@ -1,6 +1,5 @@
 'use client';
 
-import workspace from '@/components/workspace/Workspace.module.css';
 import styles from './Lab.module.css';
 
 import { useRouter } from 'next/navigation';

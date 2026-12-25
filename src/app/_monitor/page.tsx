@@ -105,7 +105,7 @@ export default async function MonitorDashboardPage() {
                       Download official CSV
                     </a>
                   </div>
-                  <div className={styles.tableWrap}>
+                  <div className={styles.tableWrap} role="region" aria-label="Leaderboard results" tabIndex={0}>
                     <table className={workspace.table}>
                       <thead><tr>{['Rank', 'ID', 'Name', 'Set', 'Score', 'Status'].map((label) => <th scope="col" key={label}>{label}</th>)}</tr></thead>
                       <tbody>

@@ -221,6 +221,7 @@ export default function SyncSetClient({
 
       {message && (
         <div
+          role={message.type === 'error' ? 'alert' : 'status'}
           className={styles.notice + " " + (message.type === "success" ? styles.good : message.type === "info" ? styles.neutral : styles.bad)}
         >
           {message.text}
@@ -228,13 +229,14 @@ export default function SyncSetClient({
       )}
 
       <div>
-        <label className={workspace.label}>
+        <label htmlFor="sync-incharge" className={workspace.label}>
           Lab In-Charge Name
         </label>
         <p className={workspace.muted}>
           Shown to the Super Admin on the one-time approval request so they know who is syncing this lab.
         </p>
         <input
+          id="sync-incharge"
           type="text"
           value={inchargeName}
           onChange={(e) => setInchargeName(e.target.value)}
@@ -247,13 +249,14 @@ export default function SyncSetClient({
       </div>
 
       <div>
-        <label className={workspace.label}>
+        <label htmlFor="sync-slug" className={workspace.label}>
           HackerRank Contest Slug or URL
         </label>
         <p className={workspace.muted}>
           Enter the contest slug or paste the HackerRank contest URL
         </p>
         <input
+          id="sync-slug"
           type="text"
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
@@ -266,7 +269,7 @@ export default function SyncSetClient({
 
       <div>
         <div className="flex items-center justify-between gap-2">
-          <label className={workspace.label}>
+          <label htmlFor="sync-session" className={workspace.label}>
             Private Contest Session Cookie (Optional)
           </label>
           {cookieSaved && (
@@ -281,6 +284,7 @@ export default function SyncSetClient({
             : 'Encrypted and saved server-side after a successful sync so future syncs work without re-entering it.'}
         </p>
         <input
+          id="sync-session"
           type="password"
           value={cookie}
           onChange={(e) => setCookie(e.target.value)}

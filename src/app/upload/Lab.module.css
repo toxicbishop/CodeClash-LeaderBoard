@@ -17,6 +17,7 @@
 .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .card { border: 1px solid var(--rule); background: var(--paper); padding: 20px; min-width: 0; }
 .cardHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cardHeader > div { min-width: 0; overflow-wrap: anywhere; }
 .cardFooter { border-top: 1px solid var(--rule); margin-top: 16px; padding-top: 14px; }
 .cardFooter a { width: 100%; }
 .sectionTitle { color: var(--ink); font-size: 23px; font-weight: 760; letter-spacing: -.035em; margin-bottom: 14px; }
