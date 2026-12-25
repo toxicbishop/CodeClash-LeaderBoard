@@ -38,7 +38,7 @@ The centralized Version 2 architecture uses one **Master Lab Admin** to ingest i
 
 ## Architecture
 
-![System Architecture](docs/assets/System-Architecture.png)
+![CodeClash application architecture](docs/assets/system-architecture.svg)
 
 The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Server Components and Server Actions, Supabase, and Tailwind CSS v4. The Index interface uses the local Archivo font, shared color tokens, and scoped CSS modules. Inter and JetBrains Mono remain available through `next/font/google`. Interactive standings use Framer Motion and Lucide icons. The request proxy lives in `src/proxy.ts`, and database migrations live in `supabase/migrations/`. Papa Parse handles CSV ingestion, `read-excel-file` processes Excel workbooks, and `pdfmake` generates downloadable PDF standings.
 
