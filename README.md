@@ -14,11 +14,13 @@ Code Clash Leaderboard is a centralized platform for managing multi-lab, multi-r
 
 ## Screenshots
 
-Visual preview of the administrator sign-in portal and the competition overview dashboard:
+The CodeClash Index design uses warm paper tones, bold typography, and orange accents. The standings and projector previews use illustrative competition data.
 
-| Administrator Sign-in | Competition Dashboard |
+| Homepage | Live leaderboard |
 | :---: | :---: |
-| ![Sign-in Page](docs/assets/Loginpage.png) | ![Competition Dashboard](docs/assets/Dashboard.png) |
+| [![CodeClash homepage](docs/assets/screenshots/homepage.png)](docs/assets/screenshots/homepage.png) | [![Live standings with gold, silver, and bronze podium cards](docs/assets/screenshots/leaderboard.png)](docs/assets/screenshots/leaderboard.png) |
+| **Projector display** | **Administrator sign-in** |
+| [![Dark projector standings](docs/assets/screenshots/projector.png)](docs/assets/screenshots/projector.png) | [![Administrator sign-in page](docs/assets/screenshots/sign-in.png)](docs/assets/screenshots/sign-in.png) |
 
 ## Competition workflow
 
@@ -36,15 +38,15 @@ The centralized Version 2 architecture uses one **Master Lab Admin** to ingest i
 
 ## Architecture
 
-![System Architecture](docs/assets/System-Architecture.png)
+![CodeClash application architecture](docs/assets/system-architecture.svg)
 
-The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Server Components and Server Actions, Supabase (PostgreSQL + Auth + Row-Level Security), and Tailwind CSS v4 (OKLCH design tokens with `Inter` and `JetBrains Mono` self-hosted via `next/font/google`). Interactive leaderboard motion and hall-display effects use Framer Motion, Lucide icons, and `canvas-confetti`. The request proxy (`src/proxy.ts`) enforces media allowlisting and refreshes Supabase sessions on protected routes. All database schema changes are versioned as PostgreSQL migrations in `supabase/migrations/`. Papa Parse handles CSV ingestion, `read-excel-file` processes Excel workbooks, and `pdfmake` generates downloadable PDF standings.
+The system uses the Next.js 16 App Router (`cacheComponents`) with React 19 Server Components and Server Actions, Supabase, and Tailwind CSS v4. The Index interface uses the local Archivo font, shared color tokens, and scoped CSS modules. Inter and JetBrains Mono remain available through `next/font/google`. Interactive standings use Framer Motion and Lucide icons. The request proxy lives in `src/proxy.ts`, and database migrations live in `supabase/migrations/`. Papa Parse handles CSV ingestion, `read-excel-file` processes Excel workbooks, and `pdfmake` generates downloadable PDF standings.
 
 ## Multi-Round Contest Sets
 
 Each contest set (e.g., Set A, Set B) can span **multiple rounds**. When adding a contest set, the Super Admin selects the number of rounds using the pill selector (1–4) and provides a distinct HackerRank slug for each round. The database enforces uniqueness per `(competition_id, round_number, set_code)`.
 
-The public leaderboard uses Supabase Realtime to fetch standings when they change. Enable [background HackerRank sync](docs/production-deployment-guide.md#enable-background-hackerrank-sync) to import approved live sets while admin tabs are closed. Installations without the scheduler use the open upload dashboard or set page. Round tabs on the leaderboard show completed rounds as greyed-out and the active round with a live pulse indicator.
+The public leaderboard receives live updates when standings change. Enable [background HackerRank sync](docs/production-deployment-guide.md#enable-background-hackerrank-sync) to import approved live sets while admin tabs are closed. Installations without the scheduler use the open upload dashboard or set page. The round selector lets viewers switch between independent snapshots.
 
 ## Local development
 
@@ -110,7 +112,7 @@ Competition administrators provision lab accounts. Public sign-up is disabled in
 ```text
 src/
 ├── app/
-│   ├── layout.tsx & globals.css       Root layout (Inter & JetBrains Mono fonts) and OKLCH + Atlas theme tokens
+│   ├── layout.tsx & globals.css       Root layout, fonts, and theme tokens
 │   ├── page.tsx                       Public CodeClash landing page and competition overview
 │   ├── login/                         Administrator authentication portal and role-based redirects
 │   ├── admin/                         Super Admin console
@@ -127,16 +129,17 @@ src/
 │   ├── leaderboard/                   Public live standings (`?comp=`, `?round=`, `?q=`, `?status=`)
 │   │   ├── page.tsx                   Server-rendered leaderboard shell with WaitForStandings
 │   │   ├── live-updates.tsx           Versioned + namesRevision polling helper
-│   │   └── projector/                 Dark hall projector display (`?view=standings|waiting`, 10/page, ticker, confetti)
-│   ├── competitions/[slug]/leaderboard/  Per-competition standings table (`LeaderboardTable.tsx`) & exports
+│   │   └── projector/                 Dark hall display with paging, waiting screen, and ticker
+│   ├── competitions/[slug]/leaderboard/  Redirect to the selected competition’s standings
 │   ├── api/leaderboard/               Versioned cached leaderboard polling endpoint
 │   └── api/competitions/[id]/export/  CSV export endpoint for competition rankings
 ├── components/                        Shared layout, UI primitives, and leaderboard components
 │   ├── AdminNav.tsx                   Super Admin navigation bar
 │   ├── FatFooter.tsx                  Comprehensive platform footer
-│   ├── HomeContestButton.tsx          Client smooth-scroll trigger for landing page
 │   ├── ThemeSelect.tsx                System / Light / Dark theme selector
-│   ├── leaderboard/ranking.tsx        RankBadge, RankDelta, and QualificationStatusBadge
+│   ├── competition/                  Shared public design and document layouts
+│   ├── leaderboard/                  Podium, standings rows, ranking badges, and export menu
+│   ├── workspace/                    Shared admin and lab workspace styling
 │   └── ui/                            Button and Input UI primitives
 ├── lib/
 │   ├── auth/                          Role-based access guards (requireSuperAdmin, requireMasterLabAdmin, etc.)
