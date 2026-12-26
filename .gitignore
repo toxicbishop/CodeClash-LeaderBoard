@@ -44,6 +44,7 @@ yarn-error.log*
 .claude/
 .codex/
 .impeccable/
+.superpowers
 skills-lock.json
 
 # typescript
