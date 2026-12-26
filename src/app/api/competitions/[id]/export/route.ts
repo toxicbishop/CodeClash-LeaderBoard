@@ -68,12 +68,12 @@ export async function GET(request: NextRequest, { params }: RouteContext) {
         entity_id: snapshot.snapshot_id,
         details: {
           role: profile.role,
-          reason: 'Monitors may only export published snapshots',
+          reason: 'HOD and Principal accounts may only export published snapshots',
           competition_id: competitionId,
         },
       });
       return NextResponse.json(
-        { error: 'Monitors may only export published snapshots.' },
+        { error: 'HOD and Principal accounts may only export published snapshots.' },
         { status: 403 }
       );
     }

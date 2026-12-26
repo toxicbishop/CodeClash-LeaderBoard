@@ -1,3 +1,4 @@
+import { formatContestDate } from '../../formatContestDate';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AdminNav } from '@/components/AdminNav';
@@ -71,9 +72,9 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                 <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 max-w-3xl">{competition.description}</p>
               )}
             </div>
-            <div className="flex flex-col sm:items-end text-xs text-zinc-500 space-y-2">
-              <div>Contest Date: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{new Date(competition.contest_date).toLocaleDateString()}</span></div>
-              <div>Top-K: <span className="font-semibold text-indigo-600 dark:text-indigo-400">Top {competition.top_k}</span></div>
+            <div className="flex flex-col items-start sm:items-end text-xs text-zinc-500 space-y-2">
+              <div>Contest Date: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{formatContestDate(competition.contest_date)}</span></div>
+              <div>Qualifiers: <span className="font-semibold text-indigo-600 dark:text-indigo-400">Top {competition.top_k}</span></div>
               <DeleteCompetitionButton
                 competitionId={competition.competition_id}
                 competitionName={competition.competition_name}
@@ -99,7 +100,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
             <div className="mt-8 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 shadow-sm space-y-4">
               <div>
                 <h2 className="text-base font-bold text-amber-800 dark:text-amber-300">
-                  One-Time Approval Requests ({pendingSets.length})
+                  Sync approvals ({pendingSets.length})
                 </h2>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
                   Approve once to start continuous auto-sync to the live leaderboard for that set.
@@ -143,19 +144,19 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
 
         {/* Contest Sets */}
         <div className="mt-10">
-          <div className="flex justify-between items-center pb-4 border-b border-zinc-200 dark:border-zinc-800">
+          <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-zinc-200 dark:border-zinc-800">
             <div>
               <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">Contest Sets ({sets?.length ?? 0})</h2>
               <p className="text-xs text-zinc-500 mt-0.5">Each set maps to one HackerRank contest. Approve once to enable automatic live leaderboard updates.</p>
             </div>
             <div className="flex items-center gap-2">
               <Link href={`/upload?comp=${competitionId}`}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
-                Sync Sets →
+                className="inline-flex min-h-[42px] items-center px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
+                Sync sets
               </Link>
               <Link href={`/admin/competitions/${competitionId}/sets/new`}
                 className="px-3 py-1.5 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors">
-                + Add Set
+                Add set
               </Link>
             </div>
           </div>
@@ -170,15 +171,15 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
             </div>
           ) : (
             <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-              <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
+              <table data-responsive="wide" className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
                 <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
                   <tr>
-                    <th className="px-6 py-3.5">Set &amp; In-Charge</th>
-                    <th className="px-6 py-3.5">HackerRank Slug</th>
-                    <th className="px-6 py-3.5">Auto-Sync Status</th>
-                    <th className="px-6 py-3.5">Records</th>
-                    <th className="px-6 py-3.5">Version</th>
-                    <th className="px-6 py-3.5">Actions</th>
+                    <th scope="col" className="px-6 py-3.5">Set &amp; In-Charge</th>
+                    <th scope="col" className="px-6 py-3.5">HackerRank Slug</th>
+                    <th scope="col" className="px-6 py-3.5">Auto-Sync Status</th>
+                    <th scope="col" className="px-6 py-3.5">Records</th>
+                    <th scope="col" className="px-6 py-3.5">Version</th>
+                    <th scope="col" className="px-6 py-3.5">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -208,7 +209,7 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
 
                     return (
                       <tr key={set.set_id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30">
-                        <td className="px-6 py-4 font-semibold text-zinc-900 dark:text-zinc-100">
+                        <td data-label="Contest set" className="px-6 py-4 font-semibold text-zinc-900 dark:text-zinc-100">
                           <div className="flex items-center gap-2">
                             <span className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-mono text-[10px] font-semibold">
                               R{(set as { round_number?: number }).round_number ?? 1}
@@ -222,10 +223,10 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                             </div>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-xs font-mono text-zinc-600 dark:text-zinc-300">
+                        <td data-label="HackerRank slug" className="px-6 py-4 text-xs font-mono text-zinc-600 dark:text-zinc-300">
                           {set.hackerrank_slug}
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label="Auto-sync" className="px-6 py-4">
                           <span className={`inline-flex items-center text-xs font-medium ${badgeClass}`}>
                             {badgeLabel}
                           </span>
@@ -235,13 +236,13 @@ export default async function CompetitionDetailPage({ params }: PageProps) {
                             </p>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                        <td data-label="Records" className="px-6 py-4 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                           {latest?.record_count ?? '—'}
                         </td>
-                        <td className="px-6 py-4 text-xs text-zinc-500">
+                        <td data-label="Version" className="px-6 py-4 text-xs text-zinc-500">
                           {latest ? `v${latest.upload_version}` : '—'}
                         </td>
-                        <td className="px-6 py-4 space-x-3 text-xs">
+                        <td data-label="Actions" className="px-6 py-4 space-x-3 text-xs">
                           <SetAutoSyncActions
                             setId={set.set_id}
                             setName={set.set_name}

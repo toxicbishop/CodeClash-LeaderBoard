@@ -9,7 +9,7 @@ import { LEADERBOARD_CACHE_TAG } from '@/lib/leaderboard/cache';
 import { notifyStandingsChanged } from '@/lib/leaderboard/notify';
 import { extractContestSlug } from '@/lib/hackerrank/client';
 import { isValidUuid } from '@/lib/validation/uuid';
-import { isAllowedProvisionRole, validatePasswordPolicy, ALLOWED_PROVISION_ROLES } from '@/lib/security/password';
+import { isAllowedProvisionRole, validatePasswordPolicy } from '@/lib/security/password';
 import { encryptSecret } from '@/lib/security/encryption';
 
 export type ActionResponse = {
@@ -136,7 +136,6 @@ export async function deleteCompetition(competitionId: string): Promise<ActionRe
   updateTag(LEADERBOARD_CACHE_TAG);
   notifyStandingsChanged(competitionId);
   revalidatePath('/leaderboard');
-  revalidatePath('/monitor');
   revalidatePath('/upload');
   return { success: true };
 }
@@ -664,7 +663,6 @@ export async function publishLeaderboard(snapshotId: string): Promise<ActionResp
   if (error) return { error: error.message };
 
   revalidatePath(`/admin/competitions/${competitionId}`);
-  revalidatePath('/monitor');
   updateTag(LEADERBOARD_CACHE_TAG);
   notifyStandingsChanged(competitionId);
   revalidatePath('/leaderboard');
@@ -691,7 +689,6 @@ export async function removeLeaderboardParticipant(
   updateTag(LEADERBOARD_CACHE_TAG);
   notifyStandingsChanged(competitionId);
   revalidatePath(`/admin/competitions/${competitionId}`);
-  revalidatePath('/monitor');
   revalidatePath('/leaderboard');
   return { success: true };
 }
@@ -731,7 +728,6 @@ export async function endLeaderboard(competitionId: string): Promise<ActionRespo
   revalidatePath('/admin');
   revalidatePath('/admin/competitions');
   revalidatePath(`/admin/competitions/${competitionId}`);
-  revalidatePath('/monitor');
   updateTag(LEADERBOARD_CACHE_TAG);
   notifyStandingsChanged(competitionId);
   revalidatePath('/leaderboard');
@@ -833,7 +829,7 @@ export async function saveTieBreakerRules(
 // User management (Super Admin provisions accounts)
 // ---------------------------------------------------------------------------
 
-export async function provisionUser(formData: FormData): Promise<void> {
+export async function provisionUser(_state: ActionResponse, formData: FormData): Promise<ActionResponse> {
   const { user: callerUser } = await requireSuperAdmin();
 
   const name = formData.get('name') as string;
@@ -842,16 +838,16 @@ export async function provisionUser(formData: FormData): Promise<void> {
   const role = formData.get('role') as string;
 
   if (!name?.trim() || !email?.trim() || !password || !role) {
-    throw new Error('Name, email, password, and a valid role are required.');
+    return { error: 'Enter a name, email address and password, and select a role.' };
   }
 
   if (!isAllowedProvisionRole(role)) {
-    throw new Error(`Role "${role}" is not allowed. Permitted roles: ${ALLOWED_PROVISION_ROLES.join(', ')}`);
+    return { error: 'Select a valid staff role.' };
   }
 
   const passwordValidation = validatePasswordPolicy(password);
   if (!passwordValidation.valid) {
-    throw new Error(passwordValidation.errors.join(' '));
+    return { error: passwordValidation.errors.join(' ') };
   }
 
   const adminClient = await createAdminClient();
@@ -861,7 +857,12 @@ export async function provisionUser(formData: FormData): Promise<void> {
     email_confirm: true,
   });
 
-  if (authError || !authUser.user) throw new Error(authError?.message || 'Failed to create user');
+  if (authError || !authUser.user) {
+    const duplicate = authError?.code === 'email_exists' || authError?.code === 'user_already_exists';
+    return { error: duplicate
+      ? 'An account already uses this email address. Check the staff list or enter a different address.'
+      : 'Could not create the account. Check the email address and try again.' };
+  }
 
   const { error: profileError } = await adminClient.from('users').insert({
     user_id: authUser.user.id,
@@ -872,7 +873,7 @@ export async function provisionUser(formData: FormData): Promise<void> {
 
   if (profileError) {
     await adminClient.auth.admin.deleteUser(authUser.user.id);
-    throw new Error(profileError.message);
+    return { error: 'Could not save the staff profile. Check the staff list before trying again.' };
   }
 
   await adminClient.from('audit_logs').insert({
@@ -883,6 +884,7 @@ export async function provisionUser(formData: FormData): Promise<void> {
     details: { name: name.trim(), email: email.trim(), role },
   });
 
+  revalidatePath('/admin');
   revalidatePath('/admin/users');
   redirect('/admin/users');
 }

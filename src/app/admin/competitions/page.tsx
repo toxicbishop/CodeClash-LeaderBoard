@@ -1,3 +1,4 @@
+import { formatContestDate } from '../formatContestDate';
 import Link from 'next/link';
 import EmptyStateIcon from '@/components/EmptyStateIcon';
 import { FatFooter } from '@/components/FatFooter';
@@ -27,7 +28,7 @@ export default async function AdminCompetitionsPage() {
           </div>
           <Link href="/admin/competitions/new"
             className="px-3.5 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
-            + New Competition
+            Create competition
           </Link>
         </div>
 
@@ -57,37 +58,32 @@ export default async function AdminCompetitionsPage() {
                     className="flex flex-col justify-between rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
                     <div>
                       <div className="flex justify-between items-start">
-                        <span data-status={comp.status} className={`inline-flex items-center text-xs font-medium ${
-                          comp.status === 'PUBLISHED'        ? 'text-emerald-600 dark:text-emerald-400' :
-                          comp.status === 'APPROVED'         ? 'text-blue-600 dark:text-blue-400' :
-                          comp.status === 'READY_FOR_REVIEW' ? 'text-amber-600 dark:text-amber-400' :
-                          'text-zinc-600 dark:text-zinc-400'
-                        }`}>
+                        <span data-status={comp.status}>
                           {comp.status.replace(/_/g, ' ')}
                         </span>
-                        <span className="text-xs text-zinc-500">Top-{comp.top_k}</span>
+                        <span className="text-xs text-zinc-500">Top {comp.top_k}</span>
                       </div>
 
-                      <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mt-3">{comp.competition_name}</h3>
+                      <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mt-3">{comp.competition_name}</h2>
                       <p className="text-xs font-mono text-zinc-500 mt-0.5">/{comp.slug}</p>
 
                       <div className="mt-4 pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-400">
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-4 [&>span:last-child]:text-right">
                           <span>Contest Date:</span>
                           <span className="font-medium text-zinc-900 dark:text-zinc-200">
-                            {new Date(comp.contest_date).toLocaleDateString()}
+                            {formatContestDate(comp.contest_date)}
                           </span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-4 [&>span:last-child]:text-right">
                           <span>Rounds:</span>
                           <span className="font-semibold text-zinc-900 dark:text-zinc-200">
                             {roundsLabel}
                           </span>
                         </div>
-                        <div className="flex justify-between">
+                        <div className="flex justify-between gap-4 [&>span:last-child]:text-right">
                           <span>Contest Sets:</span>
                           <span className="font-semibold text-zinc-900 dark:text-indigo-400">
-                            {uniqueSetCodes.length} {uniqueSetCodes.length === 1 ? 'set' : 'sets'} ({uniqueSetCodes.join(', ') || '—'})
+                            {uniqueSetCodes.length} {uniqueSetCodes.length === 1 ? 'set' : 'sets'} {uniqueSetCodes.length > 0 && `(${uniqueSetCodes.join(', ')})`}
                           </span>
                         </div>
                       </div>

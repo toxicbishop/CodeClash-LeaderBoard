@@ -1,6 +1,6 @@
 # Code Clash 2026: Production Deployment & Event-Day Runbook
 
-This document is the official operational guide for deploying the **Code Clash Leaderboard (v2 Centralized Architecture)** to production and running the live competition.
+This repository provides the source code for Code Clash. There is no hosted instance. Follow this guide to deploy your own copy and prepare it for a competition.
 
 ---
 
@@ -38,7 +38,7 @@ flowchart TD
 ## 2. Pre-Deployment Checklist
 
 ### A. Prerequisites
-1. **GitHub Repository**: `toxicbishop/CodeClash-LeaderBoard` (`main` branch).
+1. **Source code**. Fork [Code Clash Leaderboard](https://github.com/toxicbishop/CodeClash-LeaderBoard) and clone your copy. The upstream branch is `master`. Use Node.js 24 and the pnpm version pinned in `package.json`, then run `pnpm install --frozen-lockfile`.
 2. **Hosted Supabase Project**: Created at [supabase.com](https://supabase.com).
 3. **Hosting Account**: Vercel (recommended) or any Node.js hosting platform.
 4. **HackerRank Organizer Account**:
@@ -109,7 +109,7 @@ Run the seeders:
 pnpm admin:sync
 
 # Provision Master Lab Admin, HOD, and Principal
-pnpm seed:monitor
+pnpm seed:staff
 ```
 
 ---
@@ -118,31 +118,44 @@ pnpm seed:monitor
 
 ### Step 1: Import Project
 1. Go to [vercel.com](https://vercel.com) and click **Add New → Project**.
-2. Select `toxicbishop/CodeClash-LeaderBoard` with default branch `main`.
+2. Import your fork and select the branch you want to deploy.
 
 ### Step 2: Environment Variables
-Add the following in Vercel **Project Settings → Environment Variables**:
+Set these values in **Project Settings → Environment Variables**. Use a separate Supabase project for previews so test accounts and results stay isolated from your competition.
+
 | Variable Name | Value | Scope |
 | :--- | :--- | :--- |
+| `NEXT_PUBLIC_APP_URL` | `https://your-domain.example` (optional, used for sharing links) | Production |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://<your-project-ref>.supabase.co` | Production, Preview |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your remote Supabase anon key | Production, Preview |
 | `SUPABASE_SERVICE_ROLE_KEY` | Your remote Supabase service role key | Production, Preview |
+| `HR_COOKIE_ENCRYPTION_KEY` | A stable, server-only secret for saved HackerRank sessions | Production, Preview |
+| `HACKERRANK_SYNC_SECRET` | Only for scheduled sync. Configure the matching Supabase job as described below. | Production |
 | `NEXT_TELEMETRY_DISABLED` | `1` | Production, Preview |
 
 ### Step 3: Build & Output Settings
 - **Framework Preset**: Next.js
 - **Build Command**: `pnpm build`
 - **Output Directory**: `.next`
-- **Node.js Version**: `20.x` or `24.x`
+- **Node.js Version**: `24.x`
 
 Click **Deploy**.
+
+### Step 4: Verify your instance
+
+Use sample accounts and results in a separate test project before importing event data.
+
+1. Open `/admin` in a signed-out browser and confirm it denies access. Sign in at `/login` and check that **Create competition** and **Add staff account** open their forms.
+2. Publish a test round with more than ten participants. Open its standings in a second browser and select **Projector mode**. Check the first and last rows at the venue’s display resolution. With reduced motion off, check automatic paging, pause, resume and fullscreen.
+3. Publish a score change. Confirm that both views show the new leader without a reload. If realtime is unavailable, keep both tabs visible and allow a 30-second polling interval.
+4. If you use scheduled HackerRank sync, verify that a new result reaches an approved set with the lab browser closed. Check the last sync time and any errors before starting the event.
 
 ---
 
 ## 6. Contest Configuration Walkthrough
 
 ### Step 1: Create the Competition
-1. Log in to the production deployment at `/` using the **Super Admin** credentials.
+1. Sign in to your deployment at `/login` with the Super Admin account.
 2. Navigate to `/admin/competitions/new`.
 3. Provide:
    - **Competition Name**: e.g., `Code Clash 2026 Finals`

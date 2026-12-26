@@ -6,7 +6,9 @@ import { FatFooter } from '@/components/FatFooter';
 import { AssignLabAdminCard } from './AssignLabAdminCard';
 import { SetAutoSyncActions } from './competitions/[id]/SetAutoSyncActions';
 import type { AutoSyncStatus } from '@/types/database';
-import adminStyles from './AdminSurface.module.css';
+import { ArrowRight } from 'lucide-react';
+import { formatContestDate } from './formatContestDate';
+import styles from './AdminSurface.module.css';
 
 export const instant = false;
 
@@ -27,7 +29,7 @@ export default async function AdminDashboardPage() {
     supabase.from('users').select('*', { count: 'exact', head: true })
       .in('role', ['MASTER_LAB_ADMIN', 'HOD', 'PRINCIPAL']),
     supabase.from('competitions')
-      .select('competition_id, competition_name, slug, contest_date, status, top_k, contest_sets(set_id)')
+      .select('competition_id, competition_name, contest_date, status, top_k, contest_sets(set_id)')
       .order('created_at', { ascending: false })
       .limit(5),
     supabase.from('competitions')
@@ -55,203 +57,111 @@ export default async function AdminDashboardPage() {
   const publishedCompetition = publishedCompetitions?.[0] ?? null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-50 dark:bg-zinc-950">
+    <div className="min-h-screen flex flex-col">
       <AdminNav currentPath="/admin" adminName={profile.name} />
-
-      <main className={adminStyles.dashboard}>
-        <div className="atlas-page-head flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b border-zinc-200 dark:border-zinc-800 gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: 'var(--main)' }}>Competition admin</p>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Competition Overview</h1>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-              Configure events, review results, and publish official standings.
-            </p>
+      <main className={styles.dashboard}>
+        <header className={styles.intro}>
+          <h1>Competition Overview</h1>
+          <div className={styles.shortcuts}>
+            <Link href="/admin/users/new">Add staff account</Link>
+            <Link href="/admin/competitions/new" className="atlas-primary">Create competition</Link>
           </div>
-          <div className="flex space-x-3">
-            <Link href="/admin/users"
-              className="px-3.5 py-2 text-xs font-medium rounded-lg text-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
-              Provision user
-            </Link>
-            <Link href="/admin/competitions"
-              className="px-3.5 py-2 text-xs font-medium rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 transition-colors shadow-sm">
-              Create competition
-            </Link>
-          </div>
-        </div>
+        </header>
 
-        {/* Metrics */}
-        <div className="atlas-metrics mt-8 grid grid-cols-1 sm:grid-cols-3 gap-6" aria-label="Platform totals">
-          {[
-            { label: 'Total Competitions', value: competitionsCount ?? 0, href: '/admin/competitions' },
-            { label: 'Contest Sets Configured', value: setsCount ?? 0, href: null },
-            { label: 'User Accounts', value: usersCount ?? 0, href: '/admin/users' },
-          ].map(({ label, value, href }) => (
-            <div key={label} className="border-y border-zinc-200 dark:border-zinc-800">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{label}</span>
-              <p className="mt-2 text-3xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50">{value}</p>
-              {href && <Link href={href} className="mt-2 inline-block text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">View {label.toLowerCase()}</Link>}
+        <dl className={styles.totals} aria-label="Platform totals">
+          <div><dt>Competitions</dt><dd>{competitionsCount ?? '—'}</dd></div>
+          <div><dt>Contest sets</dt><dd>{setsCount ?? '—'}</dd></div>
+          <div><dt>Staff accounts</dt><dd>{usersCount ?? '—'}</dd></div>
+        </dl>
+
+        <div className={styles.overview}>
+          <section aria-labelledby="recent-title">
+            <div className={styles.sectionHead}>
+              <h2 id="recent-title">Recent competitions</h2>
+              <Link href="/admin/competitions">View all <ArrowRight size={16} aria-hidden /></Link>
             </div>
-          ))}
-        </div>
-
-        {/* One-Time Lab Auto-Sync Approval Requests */}
-        {pendingApprovals.length > 0 && (
-          <div className="atlas-approvals mt-8 rounded-xl border border-amber-500/30 bg-amber-500/5 p-6 shadow-sm space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-bold text-amber-800 dark:text-amber-300">
-                  One-Time Lab Auto-Sync Approval Requests ({pendingApprovals.length})
-                </h2>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
-                  Approve once to let that lab auto-sync continuously to the live leaderboard without further clicks.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {pendingApprovals.map((req) => {
-                const compName = (req.competitions as unknown as { competition_name?: string } | null)?.competition_name ?? 'Competition';
-                return (
-                  <div
-                    key={req.set_id}
-                    className="flex flex-col justify-between gap-4 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4"
-                  >
-                    <div className="space-y-1 text-xs">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm">
-                          {req.lab_incharge_name || 'Lab In-Charge'}
-                        </span>
-                        <span className="text-zinc-400">·</span>
-                        <span className="font-semibold text-indigo-600 dark:text-indigo-400">
-                          {req.set_name} ({req.set_code})
-                        </span>
-                        <span className="text-zinc-400">in</span>
-                        <Link
-                          href={`/admin/competitions/${req.competition_id}`}
-                          className="font-medium text-zinc-700 dark:text-zinc-300 hover:underline"
-                        >
-                          {compName}
-                        </Link>
-                      </div>
-                      <div className="text-zinc-500 font-mono">
-                        Slug: {req.hackerrank_slug} · {req.latest?.record_count ?? 0} participants verified
-                      </div>
-                    </div>
-
-                    <SetAutoSyncActions
-                      setId={req.set_id}
-                      setName={req.set_name}
-                      autoSyncStatus={(req.auto_sync_status as AutoSyncStatus) ?? 'PENDING'}
-                      hasPendingUpload={true}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {pendingApprovals.length === 0 && (
-          <aside className="atlas-public-index mt-8 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5" aria-labelledby="public-index-title">
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-md bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" aria-hidden="true">
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
-                  <path d="M8 7h8M8 11h6" />
-                </svg>
-              </span>
-              <div>
-                <h2 id="public-index-title" className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Public standings</h2>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">The published view for contestants and visitors.</p>
-              </div>
-            </div>
-
-            {publishedCompetition ? (
-              <div className="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Most recent published contest</span>
-                <p className="mt-1 text-base font-semibold text-zinc-900 dark:text-zinc-50">{publishedCompetition.competition_name}</p>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">Top {publishedCompetition.top_k} qualifiers · {new Date(publishedCompetition.contest_date).toLocaleDateString()}</p>
-                <Link href={`/leaderboard?comp=${publishedCompetition.slug}`} className="mt-4 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Open published leaderboard <span aria-hidden="true" className="ml-1">→</span></Link>
+            {!recentCompetitions?.length ? (
+              <div className="text-center py-10">
+                <EmptyStateIcon name="flag" />
+                <h3 className="mt-3">No competitions yet</h3>
+                <p className={styles.note}>Create a competition to add contest sets and sync results.</p>
               </div>
             ) : (
-              <div className="mt-5 border-t border-zinc-200 dark:border-zinc-800 pt-4">
-                <p className="text-sm font-medium text-zinc-800 dark:text-zinc-100">No published competition yet</p>
-                <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">Once a competition is published, its official standings will be available here.</p>
-                <Link href="/admin/competitions" className="mt-4 inline-flex text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Review competitions <span aria-hidden="true" className="ml-1">→</span></Link>
-              </div>
-            )}
-          </aside>
-        )}
-
-        {/* Assign Lab Admin Name */}
-        <div className="atlas-lab-assignment"><AssignLabAdminCard labAdmins={labAdmins ?? []} /></div>
-
-        {/* Recent Competitions */}
-        <div className="atlas-competitions-index mt-10">
-          <div className="flex justify-between items-center pb-4 border-b border-zinc-200 dark:border-zinc-800">
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">Recent Competitions</h2>
-            <Link href="/admin/competitions" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">View all</Link>
-          </div>
-
-          {(!recentCompetitions || recentCompetitions.length === 0) ? (
-            <div className="text-center py-12 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-800 mt-6 p-8">
-              <EmptyStateIcon name="flag" />
-              <h3 className="mt-3 text-base font-semibold text-zinc-900 dark:text-zinc-100">No competitions yet</h3>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">Create a competition to configure contest sets and begin syncing HackerRank leaderboards.</p>
-            </div>
-          ) : (
-            <div className="mt-6 overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-              <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
-                <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 dark:text-zinc-400 tracking-wider">
-                  <tr>
-                    <th className="px-6 py-3.5">Name</th>
-                    <th className="px-6 py-3.5">Contest Date</th>
-                    <th className="px-6 py-3.5">Status</th>
-                    <th className="px-6 py-3.5">Sets</th>
-                    <th className="px-6 py-3.5">Top-K</th>
-                    <th className="px-6 py-3.5">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                  {recentCompetitions.map((comp) => (
-                    <tr key={comp.competition_id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30">
-                      <td className="px-6 py-4">
-                        <div className="font-semibold text-zinc-900 dark:text-zinc-100">{comp.competition_name}</div>
-                        <div className="text-[11px] font-mono text-zinc-400">/{comp.slug}</div>
-                      </td>
-                      <td className="px-6 py-4 text-xs text-zinc-600 dark:text-zinc-300">
-                        {new Date(comp.contest_date).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4">
-                        <span data-status={comp.status} className={`inline-flex items-center text-xs font-medium ${
-                          comp.status === 'PUBLISHED'      ? 'text-emerald-600 dark:text-emerald-400' :
-                          comp.status === 'APPROVED'       ? 'text-blue-600 dark:text-blue-400' :
-                          comp.status === 'READY_FOR_REVIEW' ? 'text-amber-600 dark:text-amber-400' :
-                          'text-zinc-600 dark:text-zinc-400'
-                        }`}>
-                          {comp.status.replace(/_/g, ' ')}
+              <ul>
+                {recentCompetitions.map((comp) => {
+                  const count = comp.contest_sets?.length ?? 0;
+                  return (
+                    <li key={comp.competition_id}>
+                      <Link href={`/admin/competitions/${comp.competition_id}`} prefetch={false} className={styles.event}>
+                        <span>
+                          <strong>{comp.competition_name}</strong>
+                          <span className={styles.note}>
+                            {formatContestDate(comp.contest_date)} · {count} {count === 1 ? 'set' : 'sets'} · Top {comp.top_k}
+                          </span>
                         </span>
-                      </td>
-                      <td className="px-6 py-4 text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                        {(comp.contest_sets as unknown[])?.length ?? 0}
-                      </td>
-                      <td className="px-6 py-4 text-xs text-zinc-600 dark:text-zinc-300">Top {comp.top_k}</td>
-                      <td className="px-6 py-4">
-                        <Link href={`/admin/competitions/${comp.competition_id}`} prefetch={false}
-                          className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
-                          Manage →
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        <span data-status={comp.status}>{comp.status.replaceAll('_', ' ')}</span>
+                        <ArrowRight size={18} aria-hidden />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {pendingApprovals.length ? (
+            <aside aria-labelledby="approvals-title" className={styles.approvals}>
+              <div className={styles.sectionHead}>
+                <h2 id="approvals-title">Sync approvals</h2>
+                <span data-status="PENDING">{pendingApprovals.length} pending</span>
+              </div>
+              <p className={styles.note}>Approve a lab once to let it sync future results automatically.</p>
+              <ul>
+                {pendingApprovals.map((req) => {
+                  const competition = req.competitions as unknown as { competition_name?: string } | null;
+                  const path = `/admin/competitions/${req.competition_id}`;
+                  return (
+                    <li key={req.set_id} className={styles.request}>
+                      <Link href={path}>{competition?.competition_name ?? 'Competition'}</Link>
+                      <strong>{req.set_name} ({req.set_code}){req.lab_incharge_name && ` · ${req.lab_incharge_name}`}</strong>
+                      <span className={styles.note}>{req.hackerrank_slug}</span>
+                      <Link href={`${path}/uploads/${req.latest.upload_id}/review`} prefetch={false}>
+                        Review results ({req.latest.record_count ?? 0}) <ArrowRight size={15} aria-hidden />
+                      </Link>
+                      <SetAutoSyncActions
+                        setId={req.set_id}
+                        setName={req.set_name}
+                        autoSyncStatus={(req.auto_sync_status as AutoSyncStatus) ?? 'PENDING'}
+                        hasPendingUpload
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </aside>
+          ) : (
+            <aside aria-labelledby="public-title">
+              <div className={styles.sectionHead}>
+                <h2 id="public-title">Public standings</h2>
+              </div>
+              {publishedCompetition ? (
+                <div className={styles.request}>
+                  <strong>{publishedCompetition.competition_name}</strong>
+                  <span className={styles.note}>
+                    {formatContestDate(publishedCompetition.contest_date)} · Top {publishedCompetition.top_k} qualifiers
+                  </span>
+                  <Link href={`/leaderboard?comp=${publishedCompetition.slug}`}>
+                    Open leaderboard <ArrowRight size={16} aria-hidden />
+                  </Link>
+                </div>
+              ) : (
+                <p className={styles.note}>The latest leaderboard will appear here when you publish results.</p>
+              )}
+            </aside>
           )}
         </div>
+        <AssignLabAdminCard labAdmins={labAdmins ?? []} />
       </main>
-
       <FatFooter />
     </div>
   );

@@ -10,7 +10,9 @@
 ![ESLint](https://img.shields.io/badge/ESLint-4B32C3?logo=eslint&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Code Clash Leaderboard is a centralized platform for managing multi-lab, multi-round coding competitions. It features live HackerRank API leaderboard syncing every **30 seconds**, automated data validation, per-round contest set management, unified cross-set ranking, and Top-K participant selection. Competition administrators configure contests with multiple rounds and contest sets; Lab Admins fetch live results directly from HackerRank or upload spreadsheets; results are consolidated into a single authoritative, real-time leaderboard.
+Code Clash Leaderboard brings results from multiple labs into one set of standings for each round. Lab admins can sync HackerRank results or upload spreadsheets. Competition admins review submissions, apply tie-breakers, and publish the leaderboard and projector view.
+
+**There is no public deployment of this project.** Clone the repository to run it locally or [deploy your own instance](docs/production-deployment-guide.md) with your own Supabase project.
 
 ## Screenshots
 
@@ -133,14 +135,13 @@ src/
 │   ├── competitions/[slug]/leaderboard/  Redirect to the selected competition’s standings
 │   ├── api/leaderboard/               Versioned cached leaderboard polling endpoint
 │   └── api/competitions/[id]/export/  CSV export endpoint for competition rankings
-├── components/                        Shared layout, UI primitives, and leaderboard components
+├── components/                        Shared layout and leaderboard components
 │   ├── AdminNav.tsx                   Super Admin navigation bar
 │   ├── FatFooter.tsx                  Comprehensive platform footer
 │   ├── ThemeSelect.tsx                System / Light / Dark theme selector
 │   ├── competition/                  Shared public design and document layouts
 │   ├── leaderboard/                  Podium, standings rows, ranking badges, and export menu
-│   ├── workspace/                    Shared admin and lab workspace styling
-│   └── ui/                            Button and Input UI primitives
+│   └── workspace/                    Shared admin and lab workspace styling
 ├── lib/
 │   ├── auth/                          Role-based access guards (requireSuperAdmin, requireMasterLabAdmin, etc.)
 │   ├── format/                        CSV sanitization (`csv.ts`) and duration formatting (`time.ts`)
@@ -169,13 +170,14 @@ supabase/
 | `pnpm typecheck` | Generate Next.js route types and run the TypeScript compiler. |
 | `pnpm build` | Create the production build using Webpack. |
 | `pnpm start` | Serve the production build after `pnpm build`. |
-| `pnpm test:signin` | Start the production build on port 3100 and verify the competition admin sign-in flow at `/login` in Chromium. |
-| `pnpm test:permissions` | Run Vitest unit tests (13 files, 104 tests covering permissions, ranking, CSV/roster, security, and leaderboard helpers). |
+| `pnpm seed:staff` | Provision the Master Lab Admin, HOD and Principal accounts using the configured Supabase project. |
+| `pnpm test:signin` | Start the production build on port 3100 and verify admin sign-in and the competition and staff shortcuts in Chromium. |
+| `pnpm test:permissions` | Run Vitest checks for permissions, ranking, roster imports, password validation and live updates. |
 | `supabase test db` | Exercise upload row-level security against a migrated local Supabase database. |
 
 To run the sign-in test locally, use the local Supabase setup above, run `pnpm build`, and install Chromium with `pnpm exec playwright install chromium`. The test reads the admin credentials from the environment or `.env.local`.
 
-GitHub Actions checks pull requests into `main` and pushes to `main`. CI starts a disposable Supabase stack and seeds a test account on the runner. It runs lint, type checking, the production build, the browser test, a high-severity dependency audit, and a Semgrep source scan.
+GitHub Actions checks pushes and pull requests targeting `master` or `main`. CI starts a disposable Supabase stack and seeds a test account on the runner. It runs lint, type checking, the production build, the browser test, a high-severity dependency audit, and a Semgrep source scan.
 
 For the full event workflow and acceptance criteria, see the [documentation index](docs/README.md).
 

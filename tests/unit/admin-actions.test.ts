@@ -6,6 +6,7 @@ import {
   deleteContestSet,
   deleteCompetition,
   deleteUser,
+  provisionUser,
   toggleUserStatus,
   assignLabAdminName,
   approveContestSetAutoSync,
@@ -65,6 +66,19 @@ function mockSession(role: string, status: string) {
   return { from, select, filterId, filterStatus, rpc };
 }
 
+it('returns staff password errors before creating an account', async () => {
+  mockSession('SUPER_ADMIN', 'ACTIVE');
+  const data = new FormData();
+  data.set('name', 'Test Staff');
+  data.set('email', 'staff@example.test');
+  data.set('role', 'HOD');
+  data.set('password', 'lowercaseonly');
+  const result = await provisionUser({}, data);
+  expect(result.error).toContain('uppercase');
+  expect(result.error).not.toContain('lowercaseonly');
+  expect(serviceClient).not.toHaveBeenCalled();
+});
+
 describe('Super Admin role protection', () => {
   it.each([
     ['MASTER_LAB_ADMIN', 'ACTIVE'],
@@ -74,6 +88,7 @@ describe('Super Admin role protection', () => {
   ])('denies %s with status %s via HTTP 403 forbidden', async (role, status) => {
     mockSession(role, status);
 
+    await expect(provisionUser({}, new FormData())).rejects.toThrow('FORBIDDEN:403');
     await expect(approveUpload('some-upload-id')).rejects.toThrow('FORBIDDEN:403');
     await expect(rejectUpload('some-upload-id', 'test')).rejects.toThrow('FORBIDDEN:403');
     await expect(generateLeaderboard('comp-id')).rejects.toThrow('FORBIDDEN:403');

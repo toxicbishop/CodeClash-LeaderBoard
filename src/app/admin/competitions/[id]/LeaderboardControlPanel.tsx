@@ -193,15 +193,15 @@ export function LeaderboardControlPanel({
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm">
-          <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
+          <table data-responsive="wide" className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-sm">
             <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 text-xs font-semibold uppercase text-zinc-500 tracking-wider">
               <tr>
-                <th className="px-6 py-3.5">Version</th>
-                <th className="px-6 py-3.5">Round</th>
-                <th className="px-6 py-3.5">Status</th>
-                <th className="px-6 py-3.5">Generated At</th>
-                <th className="px-6 py-3.5">Published At</th>
-                <th className="px-6 py-3.5 text-right">Actions</th>
+                <th scope="col" className="px-6 py-3.5">Version</th>
+                <th scope="col" className="px-6 py-3.5">Round</th>
+                <th scope="col" className="px-6 py-3.5">Status</th>
+                <th scope="col" className="px-6 py-3.5">Generated At</th>
+                <th scope="col" className="px-6 py-3.5">Published At</th>
+                <th scope="col" className="px-6 py-3.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -211,13 +211,13 @@ export function LeaderboardControlPanel({
 
                 return (
                   <tr key={snap.snapshot_id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30">
-                    <td className="px-6 py-4 font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                    <td data-label="Version" className="px-6 py-4 font-mono font-bold text-zinc-900 dark:text-zinc-100">
                       v{snap.version}
                     </td>
-                    <td className="px-6 py-4 font-mono text-xs text-zinc-600 dark:text-zinc-300">
+                    <td data-label="Round" className="px-6 py-4 font-mono text-xs text-zinc-600 dark:text-zinc-300">
                       Round {snap.round_number ?? 1}
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Status" className="px-6 py-4">
                       <span
                         className={`inline-flex items-center text-xs font-semibold ${
                           isPublished
@@ -230,13 +230,13 @@ export function LeaderboardControlPanel({
                         {snap.status}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-xs font-mono text-zinc-500" suppressHydrationWarning>
+                    <td data-label="Generated" className="px-6 py-4 text-xs font-mono text-zinc-500" suppressHydrationWarning>
                       {new Date(snap.generated_at).toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 text-xs font-mono text-zinc-500" suppressHydrationWarning>
+                    <td data-label="Published" className="px-6 py-4 text-xs font-mono text-zinc-500" suppressHydrationWarning>
                       {snap.published_at ? new Date(snap.published_at).toLocaleString() : '—'}
                     </td>
-                    <td className="px-6 py-4 text-right space-x-2">
+                    <td data-label="Actions" className="px-6 py-4 text-right space-x-2">
                       <a
                         href={`/api/competitions/${competitionId}/export?snapshotId=${snap.snapshot_id}`}
                         className="inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"

@@ -199,7 +199,6 @@ export async function createCompetitionSnapshot(
   if (error) return { error: `Failed to create snapshot: ${error.message}` };
 
   revalidatePath(`/admin/competitions/${competitionId}`);
-  revalidatePath('/monitor');
   if (options.publishImmediately) {
     revalidateTag(LEADERBOARD_CACHE_TAG, { expire: 0 });
     notifyStandingsChanged(competitionId);

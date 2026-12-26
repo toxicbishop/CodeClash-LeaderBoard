@@ -1,5 +1,6 @@
 'use client';
 
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveTieBreakerRules, RuleInput } from '@/app/admin/actions';
@@ -148,8 +149,8 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
           return (
             <div
               key={rule.criterion}
-              className={`p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
-                rule.enabled ? 'bg-transparent' : 'opacity-50 bg-zinc-50/50 dark:bg-zinc-800/20'
+              className={`p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
+                rule.enabled ? 'bg-transparent' : 'bg-zinc-50/50 dark:bg-zinc-800/20'
               }`}
             >
               <div className="flex items-start sm:items-center space-x-4">
@@ -163,9 +164,6 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
                     <span className="font-bold text-sm text-zinc-900 dark:text-zinc-100">
                       {meta.label}
                     </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 uppercase">
-                      {rule.criterion}
-                    </span>
                   </div>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 max-w-xl">
                     {meta.desc}
@@ -174,26 +172,29 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
               </div>
 
               {/* Controls */}
-              <div className="flex flex-wrap items-center gap-2 sm:self-center">
+              <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:self-center">
                 {/* Direction Toggle */}
                 <button
                   type="button"
+                  aria-label={`Change ${meta.label} order, currently ${rule.direction === 'DESC' ? 'highest first' : 'lowest first'}`}
                   onClick={() => toggleDirection(idx)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-colors cursor-pointer ${
+                  className={`min-h-10 px-2.5 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                     rule.direction === 'DESC'
                       ? 'bg-indigo-500/10 border-indigo-500/30 text-indigo-600 dark:text-indigo-400'
-                      : 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+                      : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
                   }`}
                   title="Click to toggle sorting direction"
                 >
-                  {rule.direction === 'DESC' ? '↓ DESC (Highest First)' : '↑ ASC (Lowest First)'}
+                  {rule.direction === 'DESC' ? 'Highest first' : 'Lowest first'}
                 </button>
 
                 {/* Enable/Disable Toggle */}
                 <button
                   type="button"
+                  aria-label={`Use ${meta.label}`}
+                  aria-pressed={rule.enabled}
                   onClick={() => toggleEnabled(idx)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                  className={`min-h-10 px-3 py-1 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
                     rule.enabled
                       ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
                       : 'border-zinc-300 dark:border-zinc-700 text-zinc-400'
@@ -203,24 +204,24 @@ export function RulesEditor({ competitionId, initialRules }: RulesEditorProps) {
                 </button>
 
                 {/* Reorder Buttons */}
-                <div className="compact-button-group flex items-center space-x-1 border-zinc-200 dark:border-zinc-700">
+                <div className="flex items-center border divide-x border-zinc-200 dark:border-zinc-700">
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveUp(idx)}
-                    className="px-2 py-0.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
-                    title="Move up in priority"
+                    className="size-10 grid place-items-center text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+                    aria-label={`Move ${meta.label} up`}
                   >
-                    ▲
+                    <ArrowUp size={16} aria-hidden />
                   </button>
                   <button
                     type="button"
                     disabled={idx === rules.length - 1}
                     onClick={() => moveDown(idx)}
-                    className="px-2 py-0.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
-                    title="Move down in priority"
+                    className="size-10 grid place-items-center text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-30 cursor-pointer"
+                    aria-label={`Move ${meta.label} down`}
                   >
-                    ▼
+                    <ArrowDown size={16} aria-hidden />
                   </button>
                 </div>
               </div>

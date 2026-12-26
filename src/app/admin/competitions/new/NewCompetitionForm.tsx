@@ -25,10 +25,11 @@ export function NewCompetitionForm({ defaultDate }: { defaultDate: string }) {
       )}
 
       <div>
-        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+        <label htmlFor="competition_name" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
           Competition Name
         </label>
         <input
+          id="competition_name"
           name="competition_name"
           type="text"
           required
@@ -40,10 +41,11 @@ export function NewCompetitionForm({ defaultDate }: { defaultDate: string }) {
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+        <label htmlFor="description" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
           Description (Optional)
         </label>
         <textarea
+          id="description"
           name="description"
           rows={3}
           value={description}
@@ -55,10 +57,11 @@ export function NewCompetitionForm({ defaultDate }: { defaultDate: string }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <label htmlFor="contest_date" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Contest Date
           </label>
           <input
+            id="contest_date"
             name="contest_date"
             type="date"
             required
@@ -70,10 +73,11 @@ export function NewCompetitionForm({ defaultDate }: { defaultDate: string }) {
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <label htmlFor="top_k" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Top-K Qualifier Limit
           </label>
           <input
+            id="top_k"
             name="top_k"
             type="number"
             min="1"

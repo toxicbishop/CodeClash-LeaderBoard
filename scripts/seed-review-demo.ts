@@ -234,10 +234,10 @@ async function main() {
   }
 
   console.log('\n✅ Demo seeding complete!');
-  console.log('  → Login as Super Admin at http://localhost:3000');
+  console.log('  → Sign in as Super Admin at http://localhost:3000/login');
   console.log('  → Navigate to /admin/competitions to review & approve uploads');
   console.log('  → Master Lab Admin upload panel: http://localhost:3000/upload');
-  console.log('  → Principal/HOD monitor: http://localhost:3000/monitor/login\n');
+  console.log('  → Principal/HOD sign-in for published results: http://localhost:3000/login\n');
 }
 
 main().catch(console.error);

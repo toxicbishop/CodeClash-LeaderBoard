@@ -31,7 +31,6 @@ export async function importRoster(
   updateTag(LEADERBOARD_CACHE_TAG);
   if (data) notifyStandingsChanged(competitionId);
   revalidatePath('/leaderboard');
-  revalidatePath('/monitor');
   revalidatePath(`/admin/competitions/${competitionId}`);
   return { changed: data };
 }

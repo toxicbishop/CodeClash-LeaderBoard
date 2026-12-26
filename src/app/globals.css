@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 /* An explicit .dark container or [data-theme] selection wins; with no selection, CSS tracks the device live. */
 @custom-variant dark {
@@ -287,82 +286,8 @@
   }
 }
 
-/* Compact groups with equal padding of 11px or less. Measure to the button's outer edge. */
-.compact-button-group {
-  --group-radius: var(--radius-lg);
-  --group-padding: calc(var(--spacing) * 0.5);
-  --group-border: 1px;
-  border-radius: var(--group-radius);
-  border-width: var(--group-border);
-  padding: var(--group-padding);
-}
-
-.compact-button-group > button {
-  border-radius: max(0px, calc(var(--group-radius) - var(--group-padding) - var(--group-border)));
-}
-
-.atlas-admin-header {
-  color: var(--foreground);
-  background: var(--background);
-  border-color: var(--border);
-}
-
-.atlas-admin-header a { color: inherit; }
-.atlas-admin-header a[aria-current="page"] {
-  color: var(--primary);
-  background: var(--secondary);
-}
-.atlas-admin-header a:not([aria-current="page"]):hover {
-  color: var(--foreground);
-  background: var(--accent);
-}
-
-.atlas-dashboard {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  align-content: start;
-  column-gap: 2rem;
-  row-gap: 2rem;
-}
-.atlas-dashboard > .atlas-page-head,
-.atlas-dashboard > .atlas-metrics { grid-column: 1 / -1; }
-.atlas-dashboard > .atlas-approvals { grid-column: 9 / -1; align-self: start; }
-.atlas-dashboard > .atlas-public-index { grid-column: 9 / -1; grid-row: 3; align-self: start; }
-.atlas-dashboard > .atlas-lab-assignment { grid-column: 1 / -1; grid-row: 5; }
-.atlas-dashboard > .atlas-competitions-index { grid-column: 1 / 9; grid-row: 3 / span 2; min-width: 0; }
-.atlas-dashboard .atlas-page-head { margin: 0; padding: 0 0 1.5rem; border-color: var(--atlas-line); }
-.atlas-dashboard .atlas-metrics { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-block: 1px solid var(--atlas-line); }
-.atlas-dashboard .atlas-metrics > div { padding: 1rem 1.5rem 1rem 0; border-right: 1px solid var(--atlas-line); border-radius: 0; border-block: 0; border-left: 0; background: transparent; box-shadow: none; }
-.atlas-dashboard .atlas-metrics > div + div { padding-left: 1.5rem; }
-.atlas-dashboard .atlas-metrics > div:first-child { padding-left: 1.5rem; border-left: 1px solid var(--atlas-line); }
-.atlas-dashboard .atlas-metrics > div:last-child { border-right: 1px solid var(--atlas-line); }
-.atlas-dashboard .atlas-metrics > div > p { font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.atlas-dashboard .atlas-approvals { margin: 0; padding: 1.25rem; border-radius: 14px; box-shadow: none; }
-.atlas-dashboard .atlas-approvals > div > div > div { box-shadow: none; }
-.atlas-dashboard .atlas-lab-assignment { min-width: 0; }
-.atlas-dashboard .atlas-competitions-index { margin: 0; }
-.atlas-dashboard .atlas-competitions-index > div:first-child { padding-bottom: 1rem; }
-.atlas-dashboard .atlas-competitions-index > div:last-child { box-shadow: none; }
-.atlas-dashboard table { border-collapse: separate; border-spacing: 0; }
-.atlas-dashboard th { white-space: nowrap; }
-.atlas-dashboard tbody tr:hover,
-.atlas-dashboard tbody tr:hover > td { background: color-mix(in srgb, var(--atlas-blue) 18%, transparent); }
-.atlas-dashboard td, main td { font-variant-numeric: tabular-nums; }
-.atlas-dashboard a:not([class*="bg-"]):hover,
+main td { font-variant-numeric: tabular-nums; }
 main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
-
-.atlas-public-header {
-  color: #f7f8f6;
-  background: var(--atlas-navy);
-  border-color: #304a62;
-}
-.atlas-public-header a { color: inherit; }
-.atlas-public-header .text-zinc-300,
-.atlas-public-header .text-zinc-400,
-.atlas-public-header .text-zinc-500 { color: #b8d2e8; }
-.atlas-leaderboard-hero { border-color: var(--atlas-line); }
-.atlas-leaderboard-hero h1 { max-width: 18ch; }
-.atlas-leaderboard-hero [data-qualifier] { border-color: #e44d2e; }
 
 @media screen {
   .atlas-primary {
@@ -387,12 +312,8 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 
   :where(:root) {
     @variant light {
-      --atlas-action: var(--primary);
-      --atlas-action-hover: oklch(0.33 0.13 265.5);
       --atlas-positive: #166045;
-      --atlas-positive-wash: #e4f3eb;
       --atlas-review: #794600;
-      --atlas-review-wash: #fff1cc;
       --atlas-danger: #b42318;
 
       .atlas-danger-outline { color: var(--atlas-danger); border-color: var(--atlas-danger); background: white; }
@@ -400,98 +321,15 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
       .atlas-danger-confirm { color: white; background: var(--atlas-danger); }
       .atlas-danger-confirm:hover:not(:disabled) { background: #8f1c13; }
 
-      .atlas-positive:not(.projector-mode *), [data-status="PUBLISHED"] {
+      .atlas-positive, [data-status="PUBLISHED"] {
         color: var(--atlas-positive);
       }
-      .atlas-review:not(.projector-mode *), [data-status="READY_FOR_REVIEW"] {
+      .atlas-review, [data-status="READY_FOR_REVIEW"] {
         color: var(--atlas-review);
       }
-      .atlas-standings .atlas-review-filter { color: var(--atlas-review); }
-      .atlas-standings .atlas-review-filter:is(:hover, [aria-pressed="true"]) { background: var(--atlas-review-wash); }
-      .atlas-standings .atlas-standings-row { background: white; }
-      .atlas-standings .atlas-standings-row:hover { background: var(--atlas-blue-wash); }
-      .atlas-standings .atlas-rank, .atlas-standings .atlas-podium-score { color: var(--atlas-navy); }
-      .atlas-standings .atlas-rank { background: transparent; border-color: transparent; font-weight: 600; }
-      .atlas-standings .atlas-movement { color: var(--atlas-ink-soft); background: var(--atlas-blue-wash); border-color: var(--atlas-line); }
-      .atlas-standings { --rank-flash: var(--atlas-blue-wash); --rank-fade: var(--atlas-paper); }
       .atlas-table-heading { background: var(--atlas-blue-wash); color: var(--atlas-ink-soft); }
     }
   }
-}
-
-.atlas-login-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
-  min-height: 100vh;
-  min-height: 100svh;
-}
-.atlas-login-story {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: clamp(2rem, 6vw, 6rem);
-  color: var(--foreground);
-  background: var(--background);
-  border-right: 1px solid var(--border);
-}
-.atlas-login-story h1 { max-width: 15ch; font-size: clamp(2.75rem, 5.5vw, 5.5rem); line-height: 0.98; letter-spacing: -0.04em; }
-.atlas-login-panel { display: flex; align-items: center; justify-content: center; padding: 3rem 1.5rem; color: var(--foreground); background: var(--background); }
-
-@media (max-width: 960px) {
-  .atlas-dashboard > .atlas-lab-assignment { grid-row: auto; }
-  .atlas-dashboard > .atlas-approvals { grid-column: 1 / -1; }
-  .atlas-dashboard > .atlas-public-index { grid-column: 1 / -1; grid-row: auto; }
-  .atlas-dashboard > .atlas-competitions-index { grid-column: 1 / -1; grid-row: auto; }
-}
-
-@media (max-width: 700px) {
-  .atlas-dashboard { row-gap: 1.5rem; }
-  .atlas-dashboard .atlas-metrics { grid-template-columns: 1fr; }
-  .atlas-dashboard .atlas-metrics > div,
-  .atlas-dashboard .atlas-metrics > div + div { padding: 1rem 0; border-right: 0; border-bottom: 1px solid var(--atlas-line); }
-  .atlas-dashboard .atlas-metrics > div:first-child { padding-left: 0; border-left: 0; }
-  .atlas-dashboard .atlas-metrics > div:last-child { border-right: 0; border-bottom: 0; }
-  .atlas-login-layout { grid-template-columns: 1fr; }
-  .atlas-login-story { min-height: 17rem; padding: 2rem 1.5rem; }
-  .atlas-login-story h1 { font-size: clamp(2.5rem, 12vw, 4.25rem); }
-  .atlas-login-panel { padding: 2.5rem 1rem; }
-}
-
-/* Paint over the browser's autofill background using the sign-in field palette. */
-.login-form input:is(:autofill, :-webkit-autofill) {
-  box-shadow: inset 0 0 0 100px light-dark(white, var(--color-zinc-900));
-  -webkit-text-fill-color: light-dark(var(--color-zinc-900), var(--color-zinc-100));
-  caret-color: light-dark(var(--color-zinc-900), var(--color-zinc-100));
-}
-
-.login-form input:is(:autofill, :-webkit-autofill):focus {
-  outline: 2px solid var(--color-indigo-500);
-}
-
-/* ==========================================================================
-   Projector View (Auditorium & Big-Screen Mode)
-   ========================================================================== */
-.projector-mode table,
-.projector-view table {
-  font-size: 1.125rem;
-  line-height: 1.75rem;
-}
-
-.projector-mode table th,
-.projector-view table th {
-  padding-top: 1.125rem;
-  padding-bottom: 1.125rem;
-  font-size: 0.8125rem;
-}
-
-.projector-mode table td,
-.projector-view table td {
-  padding-top: 1.125rem;
-  padding-bottom: 1.125rem;
-}
-
-@media (min-width: 768px) and (max-height: 800px) {
-  .projector-ranks > div { padding-block: 12px; }
 }
 
 /* ==========================================================================
@@ -510,24 +348,9 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
     color: #000000 !important;
   }
 
-  .projector-mode table,
-  .projector-view table,
   table {
     font-size: 10pt !important;
   }
-}
-
-/* ==========================================================================
-   Leaderboard Ticker, Live Pulse & Rank Movement Animations
-   ========================================================================== */
-@utility ticker-track {
-  animation: ticker-scroll 40s linear infinite;
-  &:hover { animation-play-state: paused; }
-}
-
-@keyframes ticker-scroll {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
 }
 
 @keyframes live-pulse {
@@ -537,49 +360,8 @@ main a:not([class*="bg-"]):hover { text-decoration-thickness: 1.5px; }
 
 @utility live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
 
-@keyframes rank-climb {
-  0% {
-    transform: translateY(14px);
-    background-color: var(--rank-flash, rgba(16, 185, 129, 0.22));
-  }
-  40% {
-    transform: translateY(0);
-    background-color: var(--rank-fade, rgba(16, 185, 129, 0.14));
-  }
-  100% {
-    transform: translateY(0);
-    background-color: transparent;
-  }
-}
-
-@keyframes rank-drop {
-  0% {
-    transform: translateY(-14px);
-    background-color: var(--rank-flash, rgba(244, 63, 94, 0.2));
-  }
-  40% {
-    transform: translateY(0);
-    background-color: var(--rank-fade, rgba(244, 63, 94, 0.12));
-  }
-  100% {
-    transform: translateY(0);
-    background-color: transparent;
-  }
-}
-
-.animate-rank-climb {
-  animation: rank-climb 2.2s var(--ease-taste) both;
-}
-
-.animate-rank-drop {
-  animation: rank-drop 2.2s var(--ease-taste) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ticker-track,
-  .live-dot,
-  .animate-rank-climb,
-  .animate-rank-drop {
+  .live-dot {
     animation: none;
   }
   html {

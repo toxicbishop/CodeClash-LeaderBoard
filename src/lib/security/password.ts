@@ -14,6 +14,8 @@ export function isAllowedProvisionRole(role: string): role is ProvisionRole {
   return (ALLOWED_PROVISION_ROLES as readonly string[]).includes(role);
 }
 
+export const MIN_PASSWORD_LENGTH = 10;
+
 export interface PasswordValidationResult {
   valid: boolean;
   errors: string[];
@@ -22,8 +24,8 @@ export interface PasswordValidationResult {
 export function validatePasswordPolicy(password: string): PasswordValidationResult {
   const errors: string[] = [];
 
-  if (!password || password.length < 10) {
-    errors.push('Password must be at least 10 characters long.');
+  if (!password || password.length < MIN_PASSWORD_LENGTH) {
+    errors.push(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
   }
   if (!/[A-Z]/.test(password)) {
     errors.push('Password must contain at least one uppercase letter.');

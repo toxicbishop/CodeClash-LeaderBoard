@@ -48,17 +48,12 @@ export default async function UploadReviewPage({ params }: PageProps) {
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                  Submission Review
-                </span>
-                <span className="text-xs text-zinc-400 font-mono">v{upload.upload_version}</span>
-              </div>
               <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 mt-1">
-                {upload.contest_sets?.set_name} ({upload.contest_sets?.set_code})
+                Review {upload.contest_sets?.set_name} ({upload.contest_sets?.set_code})
               </h1>
               <p className="text-xs font-mono text-zinc-500 mt-1">
-                Slug: {upload.hackerrank_slug} · Total Records: {upload.record_count ?? 0}
+                Version {upload.upload_version} · {upload.record_count ?? 0} records
+                {upload.hackerrank_slug && ` · ${upload.hackerrank_slug}`}
               </p>
             </div>
 
@@ -100,13 +95,13 @@ export default async function UploadReviewPage({ params }: PageProps) {
             <p className="text-xs text-zinc-500">No participants recorded in this sync.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-xs">
+              <table data-responsive="compact" className="min-w-full divide-y divide-zinc-200 dark:divide-zinc-800 text-left text-xs">
                 <thead className="atlas-table-heading bg-zinc-50 dark:bg-zinc-800/50 uppercase text-zinc-500 font-semibold tracking-wider">
                   <tr>
-                    <th className="px-4 py-3">Hacker Username</th>
-                    <th className="px-4 py-3">Total Score</th>
-                    <th className="px-4 py-3">Time Taken</th>
-                    <th className="px-4 py-3">Collision Flag</th>
+                    <th scope="col" className="px-4 py-3">Hacker Username</th>
+                    <th scope="col" className="px-4 py-3">Total Score</th>
+                    <th scope="col" className="px-4 py-3">Time Taken</th>
+                    <th scope="col" className="px-4 py-3">Collision Flag</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -117,16 +112,16 @@ export default async function UploadReviewPage({ params }: PageProps) {
                     }>)?.[0];
                     return (
                       <tr key={p.participant_id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30">
-                        <td className="px-4 py-3 font-mono font-medium text-zinc-900 dark:text-zinc-100">
+                        <td data-label="Username" className="px-4 py-3 font-mono font-medium text-zinc-900 dark:text-zinc-100">
                           {p.external_id}
                         </td>
-                        <td className="px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100">
+                        <td data-label="Total score" className="px-4 py-3 font-semibold text-zinc-900 dark:text-zinc-100">
                           {res?.total_score ?? '—'}
                         </td>
-                        <td className="px-4 py-3 font-mono text-zinc-600 dark:text-zinc-300">
+                        <td data-label="Time taken" className="px-4 py-3 font-mono text-zinc-600 dark:text-zinc-300">
                           {formatTimeTaken(res?.penalty)}
                         </td>
-                        <td className="px-4 py-3">
+                        <td data-label="Collision flag" className="px-4 py-3">
                           {p.has_collision ? (
                             <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
                               COLLISION

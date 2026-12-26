@@ -15,6 +15,15 @@ test('competition administrators can sign in and reach their dashboard', async (
   await expect(page).toHaveURL('/admin');
   await expect(page.getByRole('heading', { name: 'Competition Overview' })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Create competition', exact: true }).click();
+  await expect(page).toHaveURL('/admin/competitions/new');
+  await expect(page.getByLabel('Competition Name', { exact: true })).toBeEditable();
+
   await page.goto('/login');
   await expect(page).toHaveURL('/admin');
+  await page.getByRole('link', { name: 'Add staff account', exact: true }).click();
+  await expect(page).toHaveURL('/admin/users/new');
+  await expect(page.getByLabel('Role', { exact: true })).toHaveValue('MASTER_LAB_ADMIN');
+  await expect(page.getByRole('option', { name: 'HOD (read-only)' })).toHaveCount(1);
+  await expect(page.getByRole('option', { name: 'Principal (read-only)' })).toHaveCount(1);
 });

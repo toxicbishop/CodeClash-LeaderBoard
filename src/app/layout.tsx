@@ -15,14 +15,14 @@ const monoFont = JetBrains_Mono({
   display: "swap",
 });
 
-const defaultUrl =
+const appUrl =
   process.env.NEXT_PUBLIC_APP_URL ||
   (process.env.VERCEL_PROJECT_PRODUCTION_URL
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : 'https://code-clash-leaderboard.vercel.app');
+    : undefined);
 
 export const metadata: Metadata = {
-  metadataBase: new URL(defaultUrl),
+  metadataBase: appUrl ? new URL(appUrl) : undefined,
   title: {
     default: "Code Clash Leaderboard",
     template: "%s | Code Clash Leaderboard",
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: "https://code-clash-leaderboard.vercel.app",
+    url: appUrl,
     siteName: "Code Clash Leaderboard",
     title: "Code Clash Leaderboard — Centralized Competition Platform",
     description:

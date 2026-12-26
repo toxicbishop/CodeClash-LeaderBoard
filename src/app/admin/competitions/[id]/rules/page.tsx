@@ -43,15 +43,11 @@ export default async function TieBreakerRulesPage({ params }: PageProps) {
         </Link>
 
         <div className="mt-6 mb-8">
-          <div className="flex items-center space-x-2 text-xs font-mono text-indigo-600 dark:text-indigo-400 font-bold uppercase tracking-wider">
-            <span>Ranking & Evaluation Engine</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-zinc-50 mt-1">
-            Tie-Breaker Rules Configuration
+            Tie-breaker rules
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-2xl leading-relaxed">
-            Configure the lexicographical sort priority used to consolidate contestant standings across contest sets.
-            Rule #1 is evaluated first; subsequent enabled rules resolve identical scores down the hierarchy.
+            Rules run from top to bottom. When two participants tie, the next enabled rule decides their order.
           </p>
         </div>
 

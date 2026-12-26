@@ -77,6 +77,7 @@ export default function ReviewActionsClient({
         ) : (
           <form onSubmit={handleReject} className="flex flex-col space-y-2 items-end">
             <textarea
+              aria-label="Reason for rejection"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Explain why this upload is rejected..."

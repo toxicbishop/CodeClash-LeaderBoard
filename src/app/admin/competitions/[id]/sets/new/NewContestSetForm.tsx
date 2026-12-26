@@ -81,7 +81,7 @@ export function NewContestSetForm({
                   <strong className="font-sans text-zinc-800 dark:text-zinc-100">{s.set_name}</strong>{' '}
                   ({s.set_code})
                 </span>
-                <span className="text-zinc-500 truncate max-w-[220px]">{s.hackerrank_slug}</span>
+                <span className="text-zinc-500 text-right break-all">{s.hackerrank_slug}</span>
               </li>
             ))}
           </ul>
@@ -102,10 +102,11 @@ export function NewContestSetForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <label htmlFor="set_name" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Set Name
           </label>
           <input
+            id="set_name"
             name="set_name"
             type="text"
             required
@@ -117,10 +118,11 @@ export function NewContestSetForm({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <label htmlFor="set_code" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Set Code (Short Identifier)
           </label>
           <input
+            id="set_code"
             name="set_code"
             type="text"
             required
@@ -135,16 +137,17 @@ export function NewContestSetForm({
 
       <div>
         <div className="flex items-center justify-between">
-          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+          <span id="round-count" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
             Number of Rounds
-          </label>
-          <div className="flex items-center gap-1.5">
+          </span>
+          <div role="group" aria-labelledby="round-count" className="flex items-center gap-1.5">
             {[1, 2, 3, 4].map((n) => (
               <button
                 key={n}
                 type="button"
+                aria-pressed={roundsCount === n}
                 onClick={() => handleRoundsChange(n)}
-                className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors cursor-pointer ${
+                className={`min-w-9 px-2 py-0.5 text-[11px] font-mono rounded border transition-colors cursor-pointer ${
                   roundsCount === n
                     ? 'bg-indigo-600 text-white border-indigo-600'
                     : 'border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
@@ -163,12 +166,13 @@ export function NewContestSetForm({
           const roundNum = idx + 1;
           return (
             <div key={roundNum}>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label htmlFor={`round_slug_${roundNum}`} className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
                 {roundsCount > 1
                   ? `Round ${roundNum} — HackerRank Contest Slug or URL`
                   : 'HackerRank Contest Slug or URL'}
               </label>
               <input
+                id={`round_slug_${roundNum}`}
                 name={`round_slug_${roundNum}`}
                 type="text"
                 required
@@ -186,10 +190,11 @@ export function NewContestSetForm({
       </div>
 
       <div>
-        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+        <label htmlFor="hr_session_cookie" className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
           HackerRank Session Cookie (Optional)
         </label>
         <input
+          id="hr_session_cookie"
           name="hr_session_cookie"
           type="password"
           value={sessionCookie}

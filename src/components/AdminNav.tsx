@@ -13,7 +13,7 @@ export function AdminNav({ currentPath, adminName }: AdminNavProps) {
   const links = [
     { href: '/admin', label: 'Overview', active: currentPath === '/admin' },
     { href: '/admin/competitions', label: 'Competitions', active: currentPath?.startsWith('/admin/competitions') ?? false },
-    { href: '/admin/users', label: 'Lab admins', active: currentPath?.startsWith('/admin/users') ?? false },
+    { href: '/admin/users', label: 'Staff', active: currentPath?.startsWith('/admin/users') ?? false },
   ];
 
   return (

@@ -44,3 +44,20 @@ it('coalesces notifications, checks for missed updates and falls back on disconn
   stop();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+it('keeps polling when realtime is unavailable and retries a failed refresh', async () => {
+  client.channel.mockImplementationOnce(() => { throw new Error('Offline'); });
+  const refresh = vi.fn<(signal: AbortSignal) => Promise<void>>()
+    .mockRejectedValueOnce(new Error('Network unavailable'))
+    .mockResolvedValue(undefined);
+  const stop = watchStandings('contest', refresh);
+  await vi.advanceTimersByTimeAsync(29_999);
+  expect(refresh).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(refresh).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  stop();
+  expect(refresh.mock.calls[1][0].aborted).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});

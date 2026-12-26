@@ -35,28 +35,28 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-zinc-100 dark:border-zinc-800">
         <div>
           <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-            Assign Lab Admin Name
+            Lab admin display name
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-            Set or update the display name for a Master Lab Admin account.
+            Choose an account to update the name shown across the workspace.
           </p>
         </div>
         <Link
           href="/admin/users/new"
           className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
         >
-          + New Lab Admin Account
+          Add lab admin
         </Link>
       </div>
 
       {labAdmins.length === 0 ? (
         <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/40 p-4 text-xs text-zinc-600 dark:text-zinc-300">
-          <span>No Master Lab Admin accounts exist yet. Provision one to assign a name.</span>
+          <span>Add a lab admin to set their display name.</span>
           <Link
             href="/admin/users/new"
             className="px-3 py-1.5 rounded-lg bg-indigo-600 atlas-primary text-white font-medium hover:bg-indigo-500 transition-colors self-start sm:self-auto"
           >
-            Provision Lab Admin
+            Add lab admin
           </Link>
         </div>
       ) : (
@@ -75,17 +75,17 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
               role="status"
               className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-medium text-emerald-700 dark:text-emerald-300"
             >
-              Assigned Lab Admin name: <span className="font-semibold">{assignedData?.name}</span>
+              Saved display name for <span className="font-semibold">{assignedData?.name}</span>
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr_auto] gap-4 items-end">
             <div>
               <label
                 htmlFor="assign-lab-admin-user"
                 className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
-                Lab Admin Account
+                Lab admin account
               </label>
               <select
                 id="assign-lab-admin-user"
@@ -97,7 +97,7 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
               >
                 {labAdmins.map((admin) => (
                   <option key={admin.user_id} value={admin.user_id}>
-                    {admin.name} ({admin.email})
+                    {admin.email}
                   </option>
                 ))}
               </select>
@@ -108,7 +108,7 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
                 htmlFor="assign-lab-admin-name"
                 className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
-                Lab Admin Name
+                Display name
               </label>
               <input
                 id="assign-lab-admin-name"
@@ -118,7 +118,7 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
                 maxLength={100}
                 value={labAdminName}
                 onChange={(e) => setLabAdminName(e.target.value)}
-                placeholder="Enter Lab Admin Name"
+                placeholder="Enter Lab admin name"
                 className="mt-1 block w-full px-3 py-2 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -127,9 +127,9 @@ export function AssignLabAdminCard({ labAdmins }: { labAdmins: LabAdminAccount[]
               <button
                 type="submit"
                 disabled={isPending}
-                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+                className="min-h-[42px] w-full sm:w-auto px-4 py-2 text-xs font-semibold rounded-lg atlas-primary text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
               >
-                {isPending ? 'Saving...' : 'Assign Name'}
+                {isPending ? 'Saving...' : 'Save name'}
               </button>
             </div>
           </div>
